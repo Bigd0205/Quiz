@@ -1,48 +1,36 @@
-# Full Marks 2.0.0
+# Full Marks 2.0.1 | Live questions
 
-A drop-in update for the existing Full Marks GitHub Pages quiz. No build step, login or new API key is necessary for the default version.
+## Install on your current GitHub Pages site
 
-## Install on GitHub Pages
-
-1. End active version 1 quiz rooms first. Save or tag the current repository as a rollback point.
-2. Extract this ZIP. Copy the **contents** of this folder, not the parent folder, to the repository's existing Pages publishing directory (usually the root of its configured branch).
-3. Commit the replacement index.html plus the assets directory, manifest.webmanifest and sw.js. README and tests are optional for the published site; the supplied GitHub Actions workflow runs the tests if added.
-4. Wait for GitHub Pages to finish deploying. Visit https://bigd0205.github.io/Quiz/ and confirm the title says Full Marks 2.0.
-5. Hard refresh the page on devices that had version 1 open. Start a test room and join from a separate device. Version 2 uses six-letter room codes and a different multiplayer protocol, so version 1 devices cannot join. Do not switch versions in the middle of a game.
-6. On a supported browser, use Add to Home Screen or Install. The packaged application shell can work offline after a successful online visit. Multiplayer and live sources still need a connection.
-
-The alternative Full-Marks-2.0.html is a self-contained drop-in version: rename it index.html and replace the existing file. It does not include the separate install/offline assets. The ZIP is recommended.
+1. End active games and keep your current GitHub commit as a rollback point.
+2. Extract this ZIP. Upload the **contents** (not the containing folder) to the same repository and publishing directory you use for Full Marks.
+3. Replace `index.html`, `sw.js` and the assets with the packaged versions, including new `assets/live-sources.js`. You may delete the old `assets/question-bank.js`, which is no longer loaded or needed.
+4. Commit the changes together and wait for GitHub Pages to finish deploying.
+5. Close any existing quiz tabs and reload https://bigd0205.github.io/Quiz/ when the deployment has finished. The homepage version reads **2.0.1**. Start a new quiz, rather than resuming a pre-update checkpoint containing old questions.
+6. Test a short quiz and then test a multiplayer room with a separate device. No account or new API key is needed for the default sources.
 
 ## What changed
 
-- Six multiplayer game formats: quickfire, classic, party, teams, survival, specialist subject. Solo and daily play are separate homepage choices.
-- 17 original rounds retained, plus Connection, Top Ten, Memory, Extreme Close-Up, Higher or Lower, People's Choice, Eliminator, custom questions, curated general knowledge, Scotland and British & Irish packs. Practice and wager are optional stages.
-- 89 original stable trivia questions, plus offline list, ordering, map, bluff, memory, comparison and other round-specific question sets. Daily dates use UTC and a seeded question selection.
-- Tactical cards: Double Down, 50/50, Second Chance, Extra Time, Bank It, Comeback. Up to three cards per game and one per question. Extra Time adds ten seconds for everyone, once per question. Bank It applies to wager rounds. Comeback only applies to players behind the leader. Jokers remain separate.
-- Actual room-based survey voting (not a claimed external survey), Top Ten typed responses with a small unique-answer bonus, memory object grids, close-up zoom using the existing picture round image source.
-- Local custom question editor, setup templates, import/export packs, round ordering, per-round length, difficulty/category settings, offline-bank preference, practice, and room lock.
-- Quizmaster panel, preview of already prepared upcoming questions, replace with a backup question, skip without awarding points, score adjustment, question reports, full-screen display, CSV and checkpoint export.
-- Player profile, category accuracy, achievements, recent history, daily personal bests, local private leagues, optional avatar, device vibration and five visual themes.
-- Six-letter room codes, reconnect tokens, message validation, active-game room lock, limited public-room membership, reduced bluff score scaling, round-local fallback and duplicate tracking.
+- Everything clears conflicting game format settings (including Survival and Specialist); it plays all eligible selected rounds. Solo excludes the three rounds requiring a group. If a source fails, the host chooses Retry or Skip; no auto-skipping or text replacement of media questions.
+- Removed offline trivia bank and offline-only option. New factual questions are fetched or generated from live source data as rounds are prepared. The next suitable round is prepared in the background; music is requested when its round begins rather than far in advance.
+- Duplicate filtering uses source IDs, normalised question text, media identity and the local device's recent-question history (up to 15,000 stored identifiers). This reduces repeated questions in a game or between games. It is not semantic AI deduplication across different sources or across devices.
+- General knowledge: The Trivia API, Open Trivia Database and Wikipedia. Scotland and UK/Ireland rounds use live category discovery. Wikipedia clue rounds combine live category browsing with the original seed-topic mechanism.
+- Current affairs and celebrity rounds continue to use Wikipedia's current-events pages and existing RSS-based news integrations.
+- Film questions are generated using current Wikipedia article data. The app searches Wikimedia Commons for freely licensed stills with attribution and, where appropriate for a release-year question, uses the existing Wikipedia film thumbnail. A film's thumbnail may be a poster rather than a still. Photos are not shown on film-identification questions if they might disclose the title. Movie clips were not added.
+- Music retains the original media-source mechanism. Audio must be supplied for a question to enter that round. Availability, playback policies and provider support can differ across devices; no music is bundled. A blocked clip can be retried, replaced through Quizmaster controls or skipped.
+- Photo rounds require an actual picture URL. If the image source fails during preparation, retry the round. If the image fails on a device during play, replace or skip the question.
+- Higher/Lower, Top Ten, flags and maps generate questions from live country metadata. Connection and Eliminator generate from category or trivia responses. Historical order and closest-wins use Wikipedia On This Day.
+- Memory boards are generated randomly. Draw, Emoji, survey and optional custom rounds use the original puzzle/prompt mechanisms rather than a factual offline question bank. They do not require a news or trivia source; their recent prompts are checked for repeats. Explicit custom-question packs remain available if you choose them.
+- Daily challenge now requests new questions on each attempt rather than reusing a deterministic offline bank. Scores remain local.
 
 ## Important limitations
 
-- Profiles, private leagues, daily personal bests, custom questions and saved templates use local browser storage. Use export/import to move them. These are not online accounts, global rankings or cross-device cloud sync. A trusted server/database would be needed for those.
-- Host migration is manual: save a private checkpoint, close the old host, restore on a replacement device using the restore button. Persisted scores and prepared questions are retained; a question in progress can restart. This is not automatic failover after a total device loss. A checkpoint contains answers and reconnect tokens; do not distribute it to players.
-- The host remains the authoritative scorer. Six-letter codes and private reconnect tokens improve casual-room access control but are not enterprise-grade authentication or tamper-proof competitive scoring. Existing public relay infrastructure remains. Players who know a room code can join when it is open.
-- The live Wikipedia, trivia, news, image, music-preview and signalling services are the original app's external dependencies. Their availability and terms can change. The new offline bank avoids live fetches for supported rounds, but picture/audio rounds may switch to category-related text questions when sources are unavailable. Music previews are not downloaded or bundled. If a media item fails during play, use Quizmaster > Replace this question or report it.
-- The daily challenge is deterministic, not a verified global competition. New daily questions recycle the local bank. Exact difficulty control is strongest for curated questions and trivia; specialised source-generated rounds use their original selection logic. The Top Ten list is a curated factual list, not necessarily a popularity ranking.
-- Memory uses a generated nine-object visual board rather than a photograph. Extreme Close-Up uses zooming pictures when the existing image source succeeds.
-- Teams use combined points; the host can switch players between teams before play. Keep team sizes balanced. Survey rounds require at least two participants.
+Full Marks runs on static GitHub Pages without a backend or API key. It builds questions from public data using templates, not an LLM. Live services may be rate limited, change APIs, produce misleading data, or be inaccessible. A source error stops the selected round and asks the host what to do. A round may return fewer than the requested number of valid new questions; the introduction states the number and offers a retry. Free sources do not guarantee an unlimited supply or perfectly accurate questions. Report question issues with the existing report button.
 
-## Verify before a group quiz
+IMDb's licensed metadata API is not included, and the application does not scrape IMDb. Film data uses Wikipedia and Wikimedia Commons. Movie clips were not included because freely licensed, accurate clips are not consistently available. The current film stills/artwork depend on what the image providers return; not every movie question has a picture.
 
-- Run `node tests/engine.cjs` with Node 22+.
-- Check the homepage and a 390-pixel mobile display.
-- Launch solo and complete a quickfire game; check results in My stats.
-- Start a shared-screen room, scan its QR code on a separate phone, and reconnect after refreshing the phone.
-- Test a live-media round with your chosen browser and network. A blocked source should show a fallback or a media warning.
-- Use a second host device to test private checkpoint restore; prevent simultaneous hosts with the same room code.
-- Install from Chrome/Edge/Android when supported. On iOS, use Safari's Add to Home Screen. Offline solo play needs the cached application shell.
+All existing local profiles and saved quiz setups remain on the device. Existing custom questions and player stats are retained. Private leagues and checkpoints are local, not global accounts. Internet is required for live quizzes. The service worker still caches the local interface for installation or reopening, but it does not cache an offline question bank.
 
-The automated test suite uses deterministic local mocks for the DOM, timer and network boundary. The engine tests are not a complete visual or internet multiplayer test.
+## Testing
+
+Run `node tests/engine.cjs`. The engine tests use synthetic network responses and test every round transition, source failure/Retry/Skip, media-presence rules, fresh-question exclusion and existing scoring. They do not contact actual providers or play audio. See `tests/last-run.txt` for results. After deploying, live media and each live API must be checked in the actual browsers/devices you plan to use. An attempted local headless-browser run was blocked by the missing Chromium executable; the new version has not been deployed or visually tested on your GitHub site.

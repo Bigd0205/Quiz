@@ -61,12 +61,12 @@ const store={get(k,d){try{const v=localStorage.getItem('fullmarks-'+k);return v?
 /* questions already used on this device are skipped until the pool runs low */
 let seen=store.get('seen',[]);
 const fresh=(list,key)=>{const s=new Set(seen);const a=[],b=[];for(const x of shuffle(list))(s.has(key(x))?b:a).push(x);return a.concat(b)};
-const markSeen=k=>{seen.push(k);if(seen.length>2500)seen=seen.slice(-2000);store.set('seen',seen)};
+const markSeen=k=>{seen.push(k);if(seen.length>15000)seen=seen.slice(-12000);store.set('seen',seen)};
 
 /* ---------- network ---------- */
 async function getJSON(url,ms=9000){
   const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
-  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}
+  try{const r=await fetch(url,{signal:c.signal,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}
 }
 let jp=0;
 function jsonp(url,ms=9000){return new Promise((res,rej)=>{
@@ -98,7 +98,7 @@ async function wiki(titles,props){
   for(let i=0;i<titles.length;i+=20){const part=titles.slice(i,i+20);
     jobs.push(wikiRun({...base,titles:part.join('|')}).then(({pages,alias})=>{
       for(const t of part){let k=t;for(let j=0;j<3&&alias[k];j++)k=alias[k];if(pages[k])out[t]={...pages[k],label:noBr(t)}}}))}
-  await Promise.all(jobs);
+  await Promise.allSettled(jobs);
   return out;
 }
 const wlink=t=>'https://en.wikipedia.org/wiki/'+encodeURIComponent(t.replace(/ /g,'_'));
@@ -380,7 +380,7 @@ async function genBluff(n,ctx){
 async function genDraw(n,ctx){
   const ids=shuffle(ctx.players);let turns=ids.length<=3?ids.length*2:Math.min(ids.length,8);
   const bag=fresh([...DRAW.easy,...(ctx.family?[]:DRAW.hard)].filter((x,i,a)=>a.indexOf(x)===i),w=>'dr:'+w),out=[];
-  for(let i=0;i<turns;i++)out.push({type:'draw',drawer:ids[i%ids.length],words:bag.splice(0,3),text:'',key:'dr:'+i});
+  for(let i=0;i<turns;i++)out.push({type:'draw',drawer:ids[i%ids.length],words:bag.splice(0,3),text:'',key:'dr:'+token2(4)});
   return out;
 }
 const ROUNDS={
@@ -462,7 +462,7 @@ async function newsLog(){
   const T={};for(let i=0;i<14;i++){const d=new Date(Date.now()-i*864e5);T['Portal:Current events/'+d.getUTCFullYear()+' '+MONTHS[d.getUTCMonth()]+' '+d.getUTCDate()]=d}
   const {pages}=await wikiRun({prop:'revisions',rvprop:'content',rvslots:'main',titles:Object.keys(T).join('|')});
   const out=[];
-  for(const p of Object.values(pages)){let sec='';const day=T[p.title],c=p.revisions&&p.revisions[0].slots.main.content||'';
+  for(const p of Object.values(pages)){let sec='';const day=T[p.title];if(!day)continue;const c=p.revisions&&p.revisions[0].slots.main.content||'';
     for(const l of c.split('\n')){const h=l.match(/^'''(.+?)'''/);if(h){sec=h[1];continue}
       if(!/^\*/.test(l)||!/\[http/.test(l)||/Armed|Disaster|Law|Health/i.test(sec))continue;
       const text=unwiki(l),body=sentences(text)[0]||'';if(body.length<45||body.length>270||!softOK(text))continue;
@@ -471,8 +471,9 @@ async function newsLog(){
   return out;
 }
 async function genNews(n,ctx){
-  const log=await newsLog().catch(()=>[]);
+  const logPromise=newsLog().catch(()=>[]);
   const rss=feeds(['https://feeds.bbci.co.uk/news/uk/rss.xml','https://feeds.bbci.co.uk/news/scotland/rss.xml','https://feeds.bbci.co.uk/news/world/rss.xml','https://feeds.bbci.co.uk/sport/rss.xml','https://www.theguardian.com/uk/rss']).then(l=>headlineQs(l,Math.ceil(n/2),[...PUBLIC,'Keir Starmer','John Swinney','Donald Trump','Lionel Messi'],'In the headlines')).catch(e=>[]);
+  const log=await logPromise;
   const names=[...new Set(log.flatMap(s=>s.links.map(l=>l[0])))].filter(t=>/ /.test(t)).slice(0,200);
   const info=await wiki(names,['description']).catch(()=>({}));
   const extra=await wiki(PUBLIC,['description']).catch(()=>({}));Object.assign(info,extra);
@@ -502,12 +503,12 @@ async function genCeleb(n,ctx){
   const make=[
     ()=>{const four=shuffle(c).slice(0,4).sort((a,b)=>views(b)-views(a));if(four.length<4||!views(four[3])||views(four[0])<views(four[1])*1.15)return null;
       return mc('Who has been looked up most on Wikipedia in the last two weeks?',noBr(four[0]),four.slice(1).map(noBr),{note:four.map(t=>noBr(t)+': '+views(t).toLocaleString('en-GB')).join('. ')+' views.',key:'cv:'+four.join(),src:{name:'Wikipedia page views',url:'https://pageviews.wmcloud.org'}})},
-    ()=>{const s=fresh(STAGE,s=>'st:'+s[0])[0];return mc('Which star was born '+s[1]+'?',s[0],shuffle(STAGE.filter(x=>x!==s&&x[2]===s[2])).map(x=>x[0]),{key:'st:'+s[0]})},
+    ()=>{const t=pick(c);if(!t)return null;const y=bornIn(info[t]);const o=yearOpts(y);return {type:'mc',text:'In which year was '+noBr(t)+' born?',opts:o.map(String),c:o.indexOf(y),key:'birth:'+t,src:wsrc(info[t].title)}},
     ()=>{const four=shuffle(c).slice(0,4).sort((a,b)=>bornIn(info[a])-bornIn(info[b]));if(four.length<4||bornIn(info[four[0]])===bornIn(info[four[1]]))return null;
-      return mc('Who is the oldest?',noBr(four[0]),four.slice(1).map(noBr),{note:four.map(t=>noBr(t)+', '+bornIn(info[t])).join('. ')+'.',key:'ol:'+four.join()})},
+      return mc('Who is the oldest?',noBr(four[0]),four.slice(1).map(noBr),{note:four.map(t=>noBr(t)+', '+bornIn(info[t])).join('. ')+'.',key:'ol:'+four.join(),src:wsrc(info[four[0]].title)})},
     ()=>{const t=fresh(c.filter(t=>info[t].thumbnail),t=>'pic:'+t)[0];return t?mc('Who is this?',noBr(t),same(t,9).map(noBr),{media:{img:info[t].thumbnail.source,fx:'blur'},key:'pic:'+t,src:wsrc(info[t].title)}):null}
   ];
-  const keys=new Set();for(let i=0,g=0;out.length<n&&g<60;g++){const q=make[i++%4]();if(q&&q.opts.length===4&&!keys.has(q.key)){keys.add(q.key);markSeen(q.key);out.push(q)}}
+  const keys=new Set();for(let i=0,g=0;out.length<n&&g<60;g++){const q=make[i++%4]();if(q&&q.opts.length===4&&!keys.has(q.key)){keys.add(q.key);out.push(q)}}
   return shuffle(out);
 }
 const NM=/(?<!\p{L})\p{Lu}[\p{L}'’.\-]+(?: (?:\p{Lu}[\p{L}'’.\-]*|de|van|von|del|di))* \p{Lu}[\p{L}'’\-]+/gu;
@@ -636,7 +637,7 @@ class Host{
     this.pending={};this.G.settings={...DEFAULTS,...this.G.settings};
     if(resume){for(const p of Object.values(this.G.players))p.on=p.id==='host';
       const g=this.G;g.paused=false;g.k++;
-      if(['loading','intro'].includes(g.phase)){this.G.ri--;}
+      if(['loading','intro','sourceerror'].includes(g.phase)){this.G.ri--;}
       else if(['ask','vote','pick','reveal','memory'].includes(g.phase)&&g.qi>=0){if(g.phase!=='reveal')g.qi--;}
     }
     this.openRoutes();
@@ -647,7 +648,7 @@ class Host{
   boot(){const g=this.G;if(!this.resume)return this.push();
     const ph=this.resume.phase;this.resume=null;
     if(ph==='lobby'||ph==='final')return this.push();
-    if(ph==='loading'||ph==='intro')return this.nextRound();
+    if(ph==='loading'||ph==='intro'||ph==='sourceerror')return this.nextRound();
     if(ph==='board')return this.nextRound();
     if(!g.data[g.ri]){g.ri--;return this.nextRound()}
     return this.nextQ();
@@ -1009,10 +1010,10 @@ function show(v){
     if(H&&v.pre)new Image().src=v.pre;
     wake();sounds();
   }else{const f=UPDATE[v.phase];f&&f()}
-  if(v.paused)player.pause();else if(!fresh&&v.phase==='ask'&&v.q.media&&v.q.media.audio&&player.paused&&!player.ended)music(v.q.media.audio);
+  if(v.paused)player.pause();else if(!fresh&&v.phase==='ask'&&v.q?.media&&v.q.media.audio&&player.paused&&!player.ended)music(v.q.media.audio);
 }
 function sounds(){
-  const q=V.q;
+  const q=V.q||{};
   if(V.phase==='ask'&&q.media&&q.media.audio)music(q.media.audio);
   else if(!(V.phase==='reveal'&&q.media&&q.media.audio))player.pause();
   if(V.phase==='reveal'){const r=V.res&&V.res[V.me];if(V.screen||!r||r.ok||r.pts>400){beep(660);beep(880,.2,'triangle',.12,.12)}else beep(196,.3,'sawtooth',.05)}
@@ -1045,9 +1046,9 @@ const timeBar=()=>V.dur?'<div id="time" class="time"><div></div><span></span></d
 function media(q,rev){
   const m=q.media;if(!m)return'';
   if(m.img)return'<div class="pic'+(m.flag?' flag':'')+'"><img class="'+(m.fx==='blur'?'blur':m.fx==='zoom'?'zoomfx2':'')+'" src="'+safeUrl(m.img)+'" alt="'+(rev?'':'Picture for this question')+'" referrerpolicy="no-referrer"'+(m.fx==='blur'&&!rev?' style="filter:blur(28px)"':m.fx==='zoom'&&!rev?' style="transform:scale(4)"':'')+' onerror="this.parentNode.classList.add(\'bad\')"><p>The picture did not load on this device.</p></div>';
-  if(m.audio)return rev&&m.art?'<div class="pic art"><img src="'+safeUrl(m.art)+'" alt=""></div>':'<div class="tune" aria-hidden="true">'+'<i></i>'.repeat(9)+'</div><p class="hint mid">'+(soundHere()?'':V.here&&!H?'Listen to the host’s device.':'Sound is off on this device.')+'</p><button id="playbtn" class="btn" data-a="play" hidden>Play the clip</button>';
+  if(m.audio)return rev&&m.art?'<div class="pic art"><img src="'+safeUrl(m.art)+'" alt=""></div>':'<div class="tune" aria-hidden="true">'+'<i></i>'.repeat(9)+'</div><p class="hint mid">'+(soundHere()?'':V.here&&!H?'Listen to the host’s device.':'Sound is off on this device.')+'</p><button id="playbtn" class="btn" data-a="play"'+(soundHere()?'':' hidden')+'>Play the clip</button>';
   if(m.emoji)return'<div class="emo" role="img" aria-label="Emoji clue">'+esc(m.emoji)+'</div>';
-  if(m.shape)return'<div class="shape"><svg viewBox="'+esc(m.shape.vb)+'" role="img" aria-label="Country outline"><path d="'+esc(m.shape.d)+'"/></svg></div>';
+  if(m.shape)return'<div class="shape"><svg class="'+(m.fx==='blur'?'blur':m.fx==='zoom'?'zoomfx2':'')+'"'+(m.fx==='blur'&&!rev?' style="filter:blur(28px)"':m.fx==='zoom'&&!rev?' style="transform:scale(4)"':'')+' viewBox="'+esc(m.shape.vb)+'" role="img" aria-label="Country outline"><path d="'+esc(m.shape.d)+'"/></svg></div>';
   return'';
 }
 const head=(q,x='')=>(V.phase==='reveal'?'':timeBar())+'<h1 class="q">'+esc(q.text)+'</h1>'+(q.body?'<blockquote>'+esc(q.body)+'</blockquote>':'')+x;

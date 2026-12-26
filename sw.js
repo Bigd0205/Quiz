@@ -1,6 +1,6 @@
-// Full Marks 2.0.0: cache only the local application, not third-party content or live rooms.
-const CACHE='full-marks-app-v2.0.0';
-const FILES=["./", "./index.html", "./manifest.webmanifest", "./assets/styles.css", "./assets/peerjs.js", "./assets/qrcode.js", "./assets/core.js", "./assets/question-bank.js", "./assets/engine-v2.js", "./assets/ui-v2.js", "./assets/bootstrap.js", "./assets/icon-192.png", "./assets/icon-512.png"];
+// Full Marks 2.0.1: cache only the local application, not third-party content or live rooms.
+const CACHE='full-marks-app-v2.0.1';
+const FILES=["./", "./index.html", "./manifest.webmanifest", "./assets/styles.css", "./assets/peerjs.js", "./assets/qrcode.js", "./assets/core.js", "./assets/live-sources.js", "./assets/engine-v2.js", "./assets/ui-v2.js", "./assets/bootstrap.js", "./assets/icon-192.png", "./assets/icon-512.png"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('full-marks-app-')&&k!==CACHE).map(k=>caches.delete(k))))));
 self.addEventListener('fetch',event=>{

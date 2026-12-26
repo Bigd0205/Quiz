@@ -1,49 +1,36 @@
 /* Full Marks 2: additional rounds and shared game rules. */
-const VERSION2='2.0.0', clone2=v=>JSON.parse(JSON.stringify(v));
+const VERSION2='2.0.1', clone2=v=>JSON.parse(JSON.stringify(v));
 const token2=(n=24)=>{const a=new Uint8Array(n);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else for(let i=0;i<n;i++)a[i]=rnd(256);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('')};
 const code2=()=>{const a=new Uint8Array(6);if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(a);else for(let i=0;i<6;i++)a[i]=rnd(256);return [...a].map(x=>LETTERS[x%LETTERS.length]).join('')};
 const RECONNECT2=(()=>{let t=store.get('resume-token-v2','');if(!/^[a-f0-9]{48}$/.test(t)){t=token2();store.set('resume-token-v2',t)}return t})();
 const day2=()=>new Date().toISOString().slice(0,10);
-function seeded2(text){let h=2166136261;for(const c of text)h=Math.imul(h^c.charCodeAt(0),16777619);return()=>{h=(Math.imul(1664525,h)+1013904223)|0;return (h>>>0)/4294967296}}
-function sh2(a,random=Math.random){a=[...a];for(let i=a.length-1;i;i--){let j=Math.floor(random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-const bankQ2=(b,random=Math.random)=>{const opts=sh2(b.slice(3,7),random);return{type:'mc',category:b[0],difficulty:b[1],text:b[2],opts,c:opts.indexOf(b[3]),note:b[7],key:'bank:'+plain(b[2]),src:{name:'Full Marks question bank'}}};
-function bankPick2(n,ctx={},cats=null,seed=null){
-  const random=seed?seeded2(seed):Math.random;
-  let a=BANK2.filter(b=>!cats||cats.includes(b[0]));
-  const desired=ctx.difficulty==='easy'||ctx.family?1:ctx.difficulty==='medium'?2:ctx.difficulty==='hard'?3:ctx.difficulty==='expert'?4:0;
-  const seenSet=new Set(ctx.used||[]);
-  a=sh2(a,random).filter(b=>!seenSet.has('bank:'+plain(b[2]))&&!seenSet.has('txt:'+plain(b[2])));
-  if(desired)a.sort((x,y)=>Math.abs(x[1]-desired)-Math.abs(y[1]-desired));
-  if(!seed){const histories=new Set(seen);a.sort((x,y)=>Number(histories.has('bank:'+plain(x[2])))-Number(histories.has('bank:'+plain(y[2]))))}
-  return a.slice(0,n).map(b=>bankQ2(b,random));
-}
-function daily2(n=10,day=day2()){
-  const random=seeded2('Full Marks daily '+day),cats=sh2(CATEGORIES2,random);
-  return cats.slice(0,n).map(c=>bankQ2(sh2(BANK2.filter(b=>b[0]===c),random)[0],random));
-}
 const round2=(t,i,b,g,min)=>({t,i,b,g,min});
 const memoryItems2=['🍎','🍐','🍌','🍇','🍓','🥝','🍋','🍊','☕','📕','🧸','⌚','🔑','🎩','🎈','🧩','🧦','🖍️','🏀','🎸','🧭','🕶️','🪁','🪴'];
 const memoryNames2=['Apple','Pear','Banana','Grapes','Strawberry','Kiwi','Lemon','Orange','Cup','Book','Teddy bear','Watch','Key','Hat','Balloon','Jigsaw','Sock','Crayon','Basketball','Guitar','Compass','Sunglasses','Kite','Plant'];
 const memoryRound2=async n=>Array.from({length:n},(_,i)=>{const ids=shuffle(memoryItems2.map((_,x)=>x)).slice(0,9),pos=rnd(9),correct=memoryNames2[ids[pos]],missing=memoryNames2.filter((_,x)=>!ids.includes(x));const opts=shuffle([correct,...shuffle(missing).slice(0,3)]);return{type:'mc',memory:ids.map(x=>memoryItems2[x]),text:'Which object appeared in '+(['the top left','the top middle','the top right','the middle left','the centre','the middle right','the bottom left','the bottom middle','the bottom right'][pos])+'?',opts,c:opts.indexOf(correct),note:'The correct object was '+correct+'.',key:'mem:'+ids.join('-')+':'+pos,category:'Memory'}});
 const custom2=()=>store.get('custom-v2',[]);
-const BANKROUND2={
- connection:round2('The Connection','🔗','Find what links the four clues.',async n=>shuffle(CONNECTION2).slice(0,n).map(b=>mc('What connects these clues?',b[1],b.slice(2,5),{body:b[0].join('  •  '),note:b[5],key:'con:'+b[0].join(''),category:'Connections'}))),
- top10:round2('Top Ten','🔟','Enter as many of the ten answers as you can, separated by commas. Earn a bonus for answers only you found.',async n=>shuffle(TOP10_2).slice(0,n).map(b=>({type:'list',text:b[0],answers:b[1],note:b[2],key:'ten:'+b[0],category:'General knowledge'}))),
- memory:round2('Memory Test','🧠','Study nine objects for 15 seconds. Then answer a question without seeing the display.',memoryRound2),
- zoom:round2('Extreme Close-Up','🔍','A picture gradually zooms out. Identify it.',(n,c)=>pics(n,c,'zoom')),
- higher:round2('Higher or Lower','↕','Compare two things and choose the correct one.',async n=>shuffle(HIGH2.filter(b=>!b[4])).slice(0,n).map(b=>mc(b[0],b[1],[b[2]],{note:b[3],key:'hl:'+b[1],category:'General knowledge'}))),
- survey:round2('The People’s Choice','🗳','Predict the most popular answer in this room. Ties count for everyone who chose a top answer.',async n=>shuffle(SURVEY2).slice(0,n).map(b=>({type:'survey',text:b[0],opts:b[1],note:'The real vote in this room decides the result.',key:'sv:'+b[0],category:'Party'})),2),
- eliminator:round2('The Eliminator','⚡','Select every correct option. Any incorrect selection loses all points for that question.',async n=>shuffle(MULTI2).slice(0,n).map(b=>({type:'multi',text:b[0],opts:b[1],corrects:b[2],note:b[3],key:'el:'+b[0],category:'General knowledge'}))),
- custom:round2('Your questions','✍','Questions written by the quizmaster.',async(n,c)=>shuffle(c.custom||[]).slice(0,n)),
- daily:round2('Daily challenge','📅','Ten questions, the same for everyone on today’s UTC date.',async(n,c)=>daily2(10,c.day||day2())),
- finale:round2('The Final Wager','🏆','Wager 0%, 10% or 25% of your score before a single final question.',async(n,c)=>bankPick2(1,{...c,difficulty:'hard'})),
- practice:round2('Practice question','🎯','Try the controls. No points count for this question.',async()=>[mc('How many sides does a triangle have?','3',['4','5','6'],{note:'This question does not affect your score.',key:'practice-v2',category:'Practice'})]),
- curated:round2('General Knowledge','📚','A balanced round from the Full Marks question bank.',async(n,c)=>bankPick2(n,c,c.categories?.length?c.categories:null)),
- scotland:round2('Scotland','🏴','Questions about Scotland, from geography to history.',async(n,c)=>bankPick2(n,c,['Scotland'])),
- british:round2('British & Irish','🇬🇧','Questions about the UK and Ireland.',async(n,c)=>bankPick2(n,c,['UK & Ireland','Scotland']))
+const LIVE_ROUNDS2={
+ connection:round2('The Connection','🔗','Find what links the four clues.',liveConnections2),
+ top10:round2('Top Ten','🔟','Enter as many of the ten answers as you can. Earn a bonus for unique answers.',(n,c)=>liveCountryRound2('top10',n,c)),
+ memory:round2('Memory Test','🧠','Study nine objects for 15 seconds, then answer without seeing them.',memoryRound2),
+ zoom:round2('Extreme Close-Up','🔍','A picture gradually zooms out. Identify it.',(n,c)=>livePictures2(n,c,'zoom')),
+ higher:round2('Higher or Lower','↕','Compare two things and choose the correct one.',(n,c)=>liveCountryRound2('higher',n,c)),
+ survey:round2('The People’s Choice','🗳','Predict the most popular answer in this room.',surveyLive2,2),
+ eliminator:round2('The Eliminator','⚡','Select every correct option. Any incorrect selection loses all points.',liveEliminator2),
+ custom:round2('Your questions','✍','Questions written by the quizmaster.',async(n,c)=>shuffle(c.custom||[])),
+ daily:round2('Daily challenge','📅','Ten freshly sourced questions for today.',(n,c)=>liveTrivia2(n,c)),
+ finale:round2('The Final Wager','🏆','Wager 0%, 10% or 25% of your score before a single final question.',(n,c)=>liveTrivia2(n,{...c,difficulty:'hard'})),
+ practice:round2('Practice question','🎯','Try the controls. No points count for this question.',async()=>{const a=2+rnd(15),b=2+rnd(15),c=a+b;return [mc('What is '+a+' + '+b+'?',String(c),[c-2,c+1,c+3].map(String),{key:'practice:'+a+'+'+b,category:'Practice'})]}),
+ curated:round2('General Knowledge','📚','A fresh mix of questions from online trivia and Wikipedia.',liveTrivia2),
+ scotland:round2('Scotland','🏴','New questions sourced from Scottish Wikipedia topics.',(n,c)=>liveWiki2(n,c,['Scotland'])),
+ british:round2('British & Irish','🇬🇧','New questions sourced from UK and Irish Wikipedia topics.',(n,c)=>liveWiki2(n,c,['UK & Ireland','Scotland']))
 };
-Object.assign(ROUNDS,BANKROUND2);
-Object.assign(DEFAULTS,{gameMode:'classic',difficulty:'mixed',categories:[],counts:{},tactics:false,finale:false,practice:false,league:'',theme:'pub',vibration:false,locked:false,offlineBank:false});
+Object.assign(ROUNDS,LIVE_ROUNDS2);
+ROUNDS.trivia.g=liveTrivia2;ROUNDS.wiki.g=async(n,c)=>{const first=await liveWiki2(n,c).catch(()=>[]);if(first.length<n)first.push(...await genWiki(n,c).catch(()=>[]));return first};ROUNDS.picture.g=(n,c)=>livePictures2(n,c);ROUNDS.reveal.g=(n,c)=>livePictures2(n,c,'blur');
+ROUNDS.movie.g=liveFilms2;ROUNDS.movie.b='Directors, casts, release years and plots, with stills or artwork where available.';
+ROUNDS.closest.g=(n,c)=>liveEvents2(n,c);ROUNDS.order.g=(n,c)=>liveEvents2(n,c,true);
+ROUNDS.map.g=(n,c)=>liveCountryRound2('map',n,c);ROUNDS.world.g=(n,c)=>liveCountryRound2('world',n,c);ROUNDS.bluff.g=liveBluff2;
+Object.assign(DEFAULTS,{gameMode:'classic',difficulty:'mixed',categories:[],counts:{},tactics:false,finale:false,practice:false,league:'',theme:'pub',vibration:false,locked:false});
 const PUBLIC_ROUNDS2=Object.keys(ROUNDS).filter(r=>!['daily','practice','finale'].includes(r));
 function questionValid2(q){
   if(!q||typeof q.text!=='string'||!q.type)return false;
@@ -55,62 +42,46 @@ function questionValid2(q){
   if(q.type==='survey')return q.opts?.length>1;
   return ['pin','draw','bluff'].includes(q.type);
 }
-const roundCats2={music:['Music'],celeb:['Film & TV','Music'],movie:['Film & TV'],picture:['Geography','Science','Arts & Words'],reveal:['Geography','Science'],zoom:['Geography','Science'],world:['Geography','UK & Ireland','Scotland'],map:['Geography'],scotland:['Scotland'],british:['UK & Ireland','Scotland'],news:['History','General knowledge'],views:['General knowledge'],wiki:['General knowledge','Arts & Words','Science']};
-const questionIdentity2=q=>q.type==='order'?'order:'+q.items.join('|'):q.type==='draw'?q.key:q.memory?'memory:'+q.memory.join('')+q.text:q.media?.emoji?'emoji:'+q.media.emoji:q.media?.shape?'shape:'+q.media.shape.d:q.key?.startsWith('hl:')?q.key:q.media?.img?'img:'+q.media.img.split('?')[0]:(q.type==='mc'&&q.src?.name?.startsWith('Wikipedia:')?'article:'+plain(q.src.name):'txt:'+plain(q.text+(q.body||'')));
-async function backup2(type,n,ctx){
-  if(n<=0)return [];
-  const cat=roundCats2[type]||((ctx.categories||[]).length?ctx.categories:null);
-  if(type==='closest')return fresh(FACTS,f=>'fa:'+f[0]).slice(0,n).map(f=>({type:'num',text:f[0],a:f[1],min:f[2],max:f[3],step:f[4],unit:f[5],scale:(f[3]-f[2])/9,key:'fa:'+f[0],category:'General knowledge'}));
-  if(type==='map')return fresh(Object.keys(CAPITALS),c=>'mp:'+c).slice(0,n).map(c=>({type:'pin',text:'Where in the world is '+c+'?',lat:CAPITALS[c][0],lon:CAPITALS[c][1],place:c,key:'mp:'+c,category:'Geography'}));
-  if(type==='order'){let copy=fresh(EVENTS.filter(e=>e[0]>=1800),e=>'or:'+e[1]);return Array.from({length:Math.min(n,Math.floor(copy.length/4))},()=>{const a=copy.splice(0,4);return{type:'order',text:'Put these in order, earliest first',items:a.map(e=>e[1]),years:a.map(e=>e[0]),right:a.map((_,i)=>i).sort((i,j)=>a[i][0]-a[j][0]),key:'or:'+a[0][1],category:'History'}})}
-  if(type==='emoji')return genEmoji(n);
-  if(type==='bluff'){return fresh(WORDS.filter(w=>!ctx.family||!WORDS_ADULT.has(w[0])),w=>'bl:'+w[0]).slice(0,n).map(w=>({type:'bluff',text:'What does “'+w[0]+'” mean?',ask:'Invent a believable meaning',truth:cap(w[1]),decoys:shuffle(WORDS.filter(x=>x[0]!==w[0]&&(!ctx.family||!WORDS_ADULT.has(x[0])))).slice(0,4).map(x=>cap(x[1])),key:'bl:'+w[0]}))}
-  if(type==='draw')return genDraw(n,ctx);
-  if(type==='world')return genWorld(n,ctx,true);
-  return bankPick2(n,ctx,cat);
+const VISUAL_ROUNDS2=new Set(['picture','reveal','zoom']);
+const questionIdentity2=q=>q.type==='order'?'order:'+q.items.map(plain).sort().join('|'):q.type==='draw'?'draw:'+q.words?.map(plain).sort().join('|'):q.memory?'memory:'+q.memory.join('')+q.text:q.type==='survey'?'survey:'+plain(q.text)+':'+q.opts.map(plain).sort().join('|'):q.type==='multi'?'multi:'+plain(q.text+(q.body||''))+':'+q.opts.map(plain).sort().join('|'):q.type==='list'?'list:'+plain(q.text):q.media?.emoji?'emoji:'+q.media.emoji:q.media?.shape?'shape:'+q.media.shape.d:q.media?.audio?'audio:'+q.media.audio.split('?')[0]:q.media?.img&&VISUAL_ROUNDS2.has(q.roundType)?'img:'+q.media.img.split('?')[0]:'txt:'+plain(q.text+(q.body||''))+(/^(Which country has the larger|Who is the oldest|Who has been looked up|Which of these did people look up)/.test(q.text)?'|'+(q.opts||[]).map(plain).sort().join('|'):/^(Who is this|Which country is this shape|Whose flag is this|What connects these clues)/.test(q.text)?'|'+plain(q.opts?.[q.c]||''):'');
+const questionKeys2=q=>[q.key,questionIdentity2(q),...(q.media?.img?['image:'+q.media.img.split('?')[0]]:[]),...(q.media?.audio?['audio:'+q.media.audio.split('?')[0]]:[]),...(q.type==='order'?q.items.map(x=>'event:'+plain(x)):q.key?.startsWith('liveevent:')?['event:'+q.key.slice(10)]:[])].filter(Boolean);
+async function liveRound2(type,n,ctx){
+ const R=ROUNDS[type],title=type==='topic'&&ctx.topic?cap(ctx.topic):R.t,qs=[];
+ const blocked=new Set([...(ctx.used||[]),...(type==='custom'?[]:seen)]),local=new Set();
+ const accept=q=>{
+   if(!questionValid2(q))return;
+   if(type==='music'&&!/^https:\/\//.test(q.media?.audio||'')||VISUAL_ROUNDS2.has(type)&&!/^https:\/\//.test(q.media?.img||''))return;
+   if(!['memory','draw','survey','emoji','custom','practice'].includes(type)&&!q.src)return;
+   if(ctx.family&&q.type==='mc'&&GRIM.test([q.text,q.body,...q.opts].join(' ')))return;
+   const x={...q,roundType:type,category:String(q.category||R.t).slice(0,60)};
+   if(['__proto__','constructor','prototype'].includes(x.category))x.category='General knowledge';
+   x.key=type==='music'?'clip:'+x.media.audio.split('?')[0]:x.key||questionIdentity2(x);const ids=questionKeys2(x);
+   if(ids.some(k=>local.has(k)||blocked.has(k)))return;
+   if(x.type==='mc'&&!x.note)x.note='Correct answer: '+x.opts[x.c]+'.';
+   ids.forEach(k=>local.add(k));qs.push(x);
+ };
+ let timeout;
+ try{
+   const count=type==='music'?n:['news','celeb','draw','daily','finale','practice'].includes(type)?n:Math.min(30,Math.max(n*2,n+4));
+   const raw=await Promise.race([Promise.resolve().then(()=>R.g(count,ctx)),new Promise(resolve=>{timeout=setTimeout(()=>resolve([]),['music','movie','news','celeb'].includes(type)?42000:30000)})]);
+   for(const q of Array.isArray(raw)?raw:[]){if(qs.length>=n)break;accept(q)}
+ }catch(e){console.warn('Live round unavailable',type,e)}finally{if(timeout)clearTimeout(timeout)}
+ const warn=qs.length<n?(qs.length?qs.length+' of '+n+' fresh questions were available. Retry the round to request another set.':'No new valid questions were supplied by the source. Retry or skip this round.'):''; 
+ if(type!=='custom'){seen=[...new Set([...seen,...qs.flatMap(questionKeys2)])].slice(-15000);store.set('seen',seen)}
+ return{type,title,blurb:R.b,icon:R.i,qs,warn,at:Date.now()};
 }
-const oldGenTrivia2=genTrivia;
-ROUNDS.trivia.g=async(n,c)=>{
-  if(c.offlineBank)return bankPick2(n,c,c.categories?.length?c.categories:null);
-  if(c.categories?.length){return bankPick2(n,c,c.categories)}
-  let arr=[];try{const d=await getJSON('https://the-trivia-api.com/v2/questions?'+new URLSearchParams({limit:Math.min(50,n*4),difficulties:c.family||c.difficulty==='easy'?'easy':c.difficulty==='medium'?'medium':c.difficulty==='hard'||c.difficulty==='expert'?'hard':'easy,medium,hard',region:'GB'}),5500);arr=d.filter(q=>q.type==='text_choice'&&!q.isNiche&&q.incorrectAnswers.length>=3).map(q=>mc(q.question.text,q.correctAnswer,q.incorrectAnswers,{key:'ta:'+q.id,category:(q.category||'General knowledge').replaceAll('_',' '),note:q.explanation||'',src:{name:'The Trivia API',url:'https://the-trivia-api.com'}}))}catch(e){}
-  if(arr.length<n)try{arr.push(...await oldGenTrivia2(n,c))}catch(e){}
-  return fresh(arr,q=>q.key);
-};
-makeRound=async function(type,n,ctx){
-  const R=ROUNDS[type];let title=type==='topic'&&ctx.topic?cap(ctx.topic):R.t,qs=[],warn='';
-  const existing=new Set(ctx.used||[]),accept=q=>{
-    if(!questionValid2(q))return false;
-    const ident=questionIdentity2(q);
-    if(type!=='daily'&&(existing.has(q.key)||existing.has(ident)))return false;
-    if(ctx.family&&q.type==='mc'&&GRIM.test([q.text,q.body,...q.opts].join(' ')))return false;
-    q.category=String(q.category||roundCats2[type]?.[0]||R.t).slice(0,60);if(['__proto__','constructor','prototype'].includes(q.category))q.category='General knowledge';
-    if(!q.note&&q.type==='mc')q.note='Correct answer: '+q.opts[q.c]+'.';
-    existing.add(q.key);existing.add(ident);qs.push(q);return true;
-  };
-  const localOnly=ctx.offlineBank&&['trivia','wiki','topic','picture','reveal','zoom','music','news','views','celeb','movie','closest','order','map','bluff','world'].includes(type);
-  try{const raw=localOnly?[]:await Promise.race([R.g(n,ctx),wait(13000).then(()=>[])]);const candidates=Array.isArray(raw)?raw:[];const history=new Set(seen);if(type!=='daily')candidates.sort((a,b)=>Number(history.has(questionIdentity2(a)))-Number(history.has(questionIdentity2(b))));for(const q of candidates){if(qs.length>=n)break;accept(q)}}catch(e){console.warn('Round source unavailable',type,e)}
-  if(qs.length<n&&!['draw','custom','practice','finale','daily','top10','survey','eliminator'].includes(type)){
-    const missing=n-qs.length;
-    try{for(const q of await backup2(type,missing*3,{...ctx,used:[...existing]})){if(qs.length>=n)break;accept(q)}}catch(e){}
-    if(qs.length<n){for(const q of bankPick2(n*2,{...ctx,used:[...existing]})){if(qs.length>=n)break;accept(q)}}
-    if(missing&&type!=='trivia')warn=(type==='news'?'Live news unavailable. Timeless knowledge questions included.':type==='music'?'Some audio clips are unavailable. Music knowledge questions included.':type==='topic'?'The live topic source could not supply enough questions. General knowledge backups are included.':'Some questions use the offline question bank.');
-  }
-  if(!qs.length&&!['custom','draw'].includes(type))for(const q of bankPick2(n,{...ctx,used:[...existing]}))accept(q);
-  if(type!=='daily')qs.forEach(q=>{markSeen(q.key);markSeen(questionIdentity2(q))});
-  return{type,title,blurb:R.b,icon:R.i,qs,warn,at:Date.now()};
-};
+makeRound=liveRound2;
 const CARD2={double:['Double Down','Double positive points; lose up to 500 if wrong.'],fifty:['50/50','Remove up to two wrong multiple-choice options.'],second:['Second Chance','One retry after an incorrect multiple-choice answer.'],extra:['Extra Time','Add ten seconds to this question for everyone.'],bank:['Bank It','Protect your score from a wrong final wager.'],comeback:['Comeback','Earn 50% more points if you are trailing and get it right.']};
 const baseHostRoutes2=Host.prototype.openRoutes;
 Host.prototype.openRoutes=function(){if(this.G.settings.mode==='solo'){this.online=true;return}baseHostRoutes2.call(this)};
 const baseHostEnd2=Host.prototype.end;
 Host.prototype.end=function(){if(this.G.settings.mode==='solo'){clearInterval(this.timer);clearInterval(this.sweeper);clearTimeout(this.sv);try{sessionStorage.removeItem('fullmarks-game')}catch(e){};return}this.closed=true;baseHostEnd2.call(this)};
-Host.prototype.ctx=function(){const g=this.G,s=g.settings;return{family:s.audience==='family',topic:(s.topic||'').trim(),eras:s.eras,players:this.active().map(p=>p.id),difficulty:s.difficulty,categories:s.categories,custom:s.custom||custom2(),used:[...(g.sessionUsed||[])],offlineBank:s.offlineBank||s.mode==='solo'&&s.gameMode==='daily',day:g.day}};
+Host.prototype.ctx=function(){const g=this.G,s=g.settings;return{family:s.audience==='family',topic:(s.topic||'').trim(),eras:s.eras,players:this.active().map(p=>p.id),difficulty:s.difficulty,categories:s.categories,custom:s.custom||custom2(),used:[...(g.sessionUsed||[])],day:g.day}};
 Host.prototype.start=function(){
   const g=this.G,s=g.settings;
   if(g.phase!=='lobby')return;
   g.gameId=token2(12);g.day=day2();g.sessionUsed=[];g.effects={};g.history=[];g.reports=[];g.locked=!!s.locked;
-  g.topicByRound={};g.plan=s.rounds.filter(r=>ROUNDS[r]&&(r!=='topic'||(s.topic||'').trim())&&(r!=='custom'||(s.custom||custom2()).length));
+  g.topicByRound={};g.plan=s.rounds.filter(r=>ROUNDS[r]&&(s.mode!=='solo'||!ROUNDS[r].min)&&(r!=='topic'||(s.topic||'').trim())&&(r!=='custom'||(s.custom||custom2()).length));
   if(s.gameMode==='daily')g.plan=['daily'];
   if(s.gameMode==='specialist'){const nominations=[...new Set(Object.values(g.players).map(p=>p.subject).filter(Boolean))].slice(0,6);if(!nominations.length)nominations.push((s.topic||'Scotland').trim());g.plan=nominations.map(()=> 'topic').concat('curated');g.specialistTopics=nominations}else g.specialistTopics=[];
 
@@ -119,28 +90,47 @@ Host.prototype.start=function(){
   if(g.specialistTopics.length)g.specialistTopics.forEach((t,i)=>g.topicByRound[i+(s.practice?1:0)]=t);
   g.locked=s.mode!=='solo';
   if(!g.plan.length)return toast('Choose at least one round with questions.');
-  g.data={};this.pending={};g.ri=-1;g.drawings=[];g.notice='';g.previewed=false;
+  g.data={};this.pending={};this.roundTransition=null;g.ri=-1;g.drawings=[];g.notice='';g.skippedRounds=[];g.playedRounds=[];g.previewed=false;
   for(const [i,p] of Object.values(g.players).entries()){p.score=0;p.joker=null;p.lives=3;if(!p.teamPref)p.team=i%2?'B':'A';else p.team=p.teamPref;p.cards=[];p.wager=0;p.stats={right:0,fooled:0,fast:0,n:0,attempted:0,categories:{}}}
-  this.nextRound();
+  return this.nextRound();
 };
 Host.prototype.prep=function(i){
   const g=this.G,t=g.plan[i],run=g.gameId;if(!t)return Promise.resolve();
   if(g.data[i])return Promise.resolve(g.data[i]);
   const n=t==='daily'?10:['practice','finale'].includes(t)?1:Math.max(1,Math.min(15,Number(g.settings.counts?.[t]||g.settings.per)||5));
-  if(!this.pending[i])this.pending[i]=makeRound(t,n,{...this.ctx(),...(g.topicByRound?.[i]?{topic:g.topicByRound[i]}:{})}).then(r=>{if(this.G.gameId!==run)return r;delete this.pending[i];g.data[i]=r;g.sessionUsed=[...(g.sessionUsed||[]),...r.qs.flatMap(q=>[q.key,questionIdentity2(q)])];this.save();return r});
+  if(!this.pending[i]){
+    const ctx={...this.ctx(),...(g.topicByRound?.[i]?{topic:g.topicByRound[i]}:{})};
+    const promise=Promise.resolve().then(()=>makeRound(t,n,ctx)).catch(e=>{
+      console.warn('Round preparation failed',t,e);
+      return{type:t,title:ROUNDS[t].t,blurb:ROUNDS[t].b,icon:ROUNDS[t].i,qs:[],warn:'The question source failed to load.',at:Date.now()};
+    }).then(r=>{if(this.G.gameId!==run||this.closed||g.phase==='final'||g.phase==='lobby')return r;g.data[i]=r;g.sessionUsed=[...(g.sessionUsed||[]),...r.qs.flatMap(questionKeys2)];this.save();return r}).finally(()=>{if(this.pending[i]===promise)delete this.pending[i]});
+    this.pending[i]=promise;
+  }
   return this.pending[i];
 };
-Host.prototype.nextRound=async function(){
-  const g=this.G,s=g.settings;g.ri++;g.qi=-1;g.res=null;
-  while(g.plan[g.ri]&&(ROUNDS[g.plan[g.ri]].min||0)>this.active().length)g.ri++;
-  if(g.ri>=g.plan.length)return this.finish();
-  const i=g.ri,t=g.plan[i],run=g.gameId;g.roundStart=Object.fromEntries(Object.values(g.players).map(p=>[p.id,p.score]));
-  if((t==='music'&&g.data[i]&&Date.now()-g.data[i].at>360000)||t==='draw')delete g.data[i];
-  if(!g.data[i]){this.enter('loading');await Promise.all([this.prep(i),wait(220)]);if(g.gameId!==run||g.ri!==i||g.phase!=='loading')return}
-  if(!g.data[i]?.qs?.length){g.notice='Round skipped: no questions available.';return this.nextRound()}
-  if(t==='finale')for(const p of Object.values(g.players))p.wager=0;
-  this.enter('intro',s.auto?(t==='finale'?20:g.data[i].warn?14:10):0);
-  if(g.plan[i+1]&&g.plan[i+1]!=='draw')this.prep(i+1);
+Host.prototype.nextRound=function(){
+  const g=this.G,s=g.settings,run=g.gameId;
+  if(this.roundTransition)return this.roundTransition;
+  const transition=(async()=>{
+    g.qi=-1;g.res=null;
+    while(++g.ri<g.plan.length){
+      const i=g.ri,t=g.plan[i];
+      if((ROUNDS[t].min||0)>this.active().length){g.sourceError='This round needs '+ROUNDS[t].min+' connected players.';this.enter('sourceerror');return;}
+      g.roundStart=Object.fromEntries(Object.values(g.players).map(p=>[p.id,p.score]));
+      if((t==='music'&&g.data[i]&&Date.now()-g.data[i].at>360000)||t==='draw')delete g.data[i];
+      if(!g.data[i]){this.enter('loading');await Promise.all([this.prep(i),wait(220)]);if(g.gameId!==run||g.ri!==i||g.phase!=='loading'||this.closed)return}
+      if(!g.data[i]?.qs?.length){g.sourceError=g.data[i]?.warn||'The live source did not provide fresh questions.';this.enter('sourceerror');return}
+      if(t==='finale')for(const p of Object.values(g.players))p.wager=0;
+      if(!(g.playedRounds||=[]).includes(i))g.playedRounds.push(i);
+      this.enter('intro',s.auto?(t==='finale'?20:g.data[i].warn?14:10):0);
+      if(g.plan[i+1]&&!['draw','music'].includes(g.plan[i+1]))this.prep(i+1);
+      return;
+    }
+    this.finish();
+  })();
+  this.roundTransition=transition;
+  transition.then(()=>{if(this.roundTransition===transition)this.roundTransition=null},e=>{console.error('Round transition failed',e);if(this.roundTransition===transition)this.roundTransition=null;if(g.gameId===run&&g.phase!=='final'){g.sourceError='Could not prepare this round. Please retry.';this.enter('sourceerror')}});
+  return transition;
 };
 const oldSecs2=Host.prototype.secs;
 Host.prototype.secs=function(q){const g=this.G;if(g.settings.gameMode==='quickfire')return Math.max(8,Math.round((q.type==='mc'?12:oldSecs2.call(this,q)||30)*g.settings.pace));return ['list','multi','survey'].includes(q.type)?Math.round(({list:50,multi:28,survey:18}[q.type])*g.settings.pace):oldSecs2.call(this,q)};
@@ -264,9 +254,10 @@ Host.prototype.view=function(id){
   v.players.forEach(x=>{const z=g.players[x.id];x.lives=z.lives??3;x.team=z.team||'A';x.avatar=z.avatar||'';x.subject=g.phase==='lobby'?z.subject:undefined;x.stats=g.phase==='final'?z.stats:undefined});
   if(p){const ef=g.effects?.[id];v.cards=p.cards||[];v.card=ef?.card;v.retry=ef?.retry;v.hiddenChoices=ef?.hide||[];v.wager=p.wager||0;v.eliminated=g.settings.gameMode==='survival'&&p.lives<=0}
   if(g.phase==='intro'&&g.plan[g.ri]==='finale')v.wagerRound=true;
+  if(g.phase==='sourceerror'){v.title=ROUNDS[g.plan[g.ri]]?.t||'Round';v.sourceError=g.sourceError;v.ri=g.ri;v.total=g.plan.length}
   if(g.phase==='memory'){v.q={type:'memory',memory:q.memory};delete v.pre}
-  if(v.q){v.q.category=q.category;v.q.memory=g.phase==='reveal'||g.phase==='memory'?q.memory:undefined;if(g.phase==='reveal'){v.q.answers=q.answers;v.q.corrects=q.corrects;v.q.counts=q.counts;v.q.winners=q.winners;v.q.key=q.key}}
-  if(g.phase==='final'){v.history=(g.history||[]).map(x=>({text:x.text,category:x.category,result:x.results[id]}));v.reportCount=(g.reports||[]).length}
+  if(v.q){v.q.category=q.category;v.q.memory=g.phase==='reveal'||g.phase==='memory'?q.memory:undefined;if(g.phase==='reveal'){v.q.answers=q.answers;v.q.corrects=q.corrects;v.q.counts=q.counts;v.q.winners=q.winners;v.q.key=q.key;v.q.mediaCredit=q.mediaCredit}}
+  if(g.phase==='final'){v.history=(g.history||[]).map(x=>({text:x.text,category:x.category,result:x.results[id]}));v.reportCount=(g.reports||[]).length;v.skippedRounds=g.skippedRounds||[];v.playedRounds=(g.playedRounds||[]).length}
   return v;
 };
 const oldFinish2=Host.prototype.finish;

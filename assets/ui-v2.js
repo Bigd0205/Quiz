@@ -8,9 +8,9 @@ function staticPage2(cls,html){V=null;shown=-1;bar.innerHTML='';ctl.innerHTML=''
 const oldHome2=home;
 home=function(msg,code){
   applyTheme2();oldHome2(msg,code);
-  const hero=$('.hero');if(hero)hero.innerHTML='<div class="v2wordmark"><span class="v2mark">✓</span><span>FULL MARKS</span><span class="v2version">2.0</span></div><h1>Full Marks<span>.</span></h1><p>Fresh questions. Proper quiz nights.</p>';
+  const hero=$('.hero');if(hero)hero.innerHTML='<div class="v2wordmark"><span class="v2mark">✓</span><span>FULL MARKS</span><span class="v2version">2.0.1</span></div><h1>Full Marks<span>.</span></h1><p>Fresh questions. Proper quiz nights.</p>';
   const two=$('.two',app);if(two){
-    two.insertAdjacentHTML('afterend','<section class="v2quick"><button class="tile2 daily2" data-a="daily2"><small>'+esc(day2())+'</small><b>Daily challenge</b><span>10 questions · same quiz each day</span></button><button class="tile2" data-a="solo2"><small>PLAY AT YOUR PACE</small><b>Solo play</b><span>Choose rounds and test yourself</span></button></section>');
+    two.insertAdjacentHTML('afterend','<section class="v2quick"><button class="tile2 daily2" data-a="daily2"><small>'+esc(day2())+'</small><b>Daily challenge</b><span>10 newly sourced questions</span></button><button class="tile2" data-a="solo2"><small>PLAY AT YOUR PACE</small><b>Solo play</b><span>Choose rounds and test yourself</span></button></section>');
     const first=two.querySelector('.panel');if(first&&first.querySelector('[data-m=shared]'))first.classList.add('hostcard2');
   }
   const foot=$('.small',app);if(foot)foot.insertAdjacentHTML('beforebegin',nav2());
@@ -19,7 +19,8 @@ home=function(msg,code){
 const oldStartHost2=startHost;
 startHost=function(mode,name){
   const stored=store.get('settings',{});const s={...DEFAULTS,...stored,mode,custom:custom2()};
-  if(mode==='solo'){s.rounds=s.rounds.filter(x=>!ROUNDS[x]?.min);if(!s.rounds.length)s.rounds=['curated'];s.gameMode='classic';s.offlineBank=true;s.locked=true;s.speed=false;s.auto=false;s.tactics=false;s.practice=false;s.finale=false}
+  delete s.offlineBank;
+  if(mode==='solo'){s.rounds=s.rounds.filter(x=>!ROUNDS[x]?.min);if(!s.rounds.length)s.rounds=['curated'];s.gameMode='classic';s.locked=true;s.speed=false;s.auto=false;s.tactics=false;s.practice=false;s.finale=false}
   H=new Host(s);V=null;shown=-1;
   if(mode!=='shared')H.join('host',{name:name||store.get('name','You')||'You',avatar:PREF2().avatar});
   H.boot();
@@ -47,7 +48,7 @@ drawSettings=function(){
   const checks=(k,label)=>'<label class="check"><input type="checkbox" data-v2="'+k+'" '+(s[k]?'checked':'')+'><span>'+label+'</span></label>';
   const dif='<div class="v2line"><label>Difficulty<select data-v2="difficulty">'+[['mixed','Mixed'],['easy','Easy'],['medium','Medium'],['hard','Hard'],['expert','Expert']].map(([k,t])=>'<option value="'+k+'" '+(s.difficulty===k?'selected':'')+'>'+t+'</option>').join('')+'</select></label><label>Private league (optional)<input data-v2="league" maxlength="32" placeholder="e.g. Friday night" value="'+esc(s.league||'')+'"></label></div>';
   const cats='<p class="hint">Categories for Pub Classics and General Knowledge. Leave all unselected for mixed topics.</p><div class="v2chips">'+CATEGORIES2.map(c=>'<label class="check"><input type="checkbox" data-category="'+esc(c)+'" '+' '+((s.categories||[]).includes(c)?'checked':'')+'><span>'+esc(c)+'</span></label>').join('')+'</div>';
-  e.insertAdjacentHTML('beforeend',qcounts+'<details class="v2details"><summary>Question quality & categories</summary>'+dif+cats+checks('offlineBank','Use offline questions where available (no live fetch)')+'</details><details class="v2details" open><summary>Game rules</summary>'+checks('tactics','Tactical cards (three per player)')+checks('finale','Final wager round')+checks('practice','Start with an unscored practice question')+'<p class="hint">Players may reconnect once play begins. New players cannot enter an active game.</p></details><div class="v2toolbar">'+(s.mode==='solo'?'':btn2('lock2',H.G.locked?'Unlock room':'Lock room','ghost slim'))+btn2('full2','Full screen','ghost slim')+btn2('checkpoint2','Save checkpoint','ghost slim')+'</div>');
+  e.insertAdjacentHTML('beforeend',qcounts+'<details class="v2details"><summary>Question quality & categories</summary>'+dif+cats+'<p class="hint">Questions are generated live. Internet access is required.</p>'+'</details><details class="v2details" open><summary>Game rules</summary>'+checks('tactics','Tactical cards (three per player)')+checks('finale','Final wager round')+checks('practice','Start with an unscored practice question')+'<p class="hint">Players may reconnect once play begins. New players cannot enter an active game.</p></details><div class="v2toolbar">'+(s.mode==='solo'?'':btn2('lock2',H.G.locked?'Unlock room':'Lock room','ghost slim'))+btn2('full2','Full screen','ghost slim')+btn2('checkpoint2','Save checkpoint','ghost slim')+'</div>');
   const mins=Math.max(1,Math.round(types.reduce((a,r)=>a+((s.counts?.[r]||s.per)*(r==='bluff'?1.7:r==='draw'?1.4:r==='memory'?0.85:.65)*s.pace+.4),0)+(s.finale?1:0)+(s.practice?0.5:0)));
   const old=$$('.hint',e).find(x=>x.textContent.startsWith('Rounds play'));if(old)old.textContent=types.reduce((a,r)=>a+(s.counts?.[r]||s.per),0)+' questions planned · around '+mins+' min';
   const start=$('#startbtn');if(start)start.textContent=s.mode==='solo'?'Start solo quiz':'Start quiz';
@@ -63,24 +64,28 @@ UPDATE.lobby=function(){
   if($('#plist')){$('#plist').innerHTML=V.players.map(p=>'<div class="pl player2">'+mat(p)+'<span>'+esc(p.avatar?p.avatar+' '+p.name:p.name)+(V.gameMode==='teams'?'<small class="team2 team-'+p.team+'">Team '+p.team+'</small>':'')+(p.subject?'<small>'+esc(p.subject)+'</small>':'')+(p.jr?'<small>Junior</small>':'')+(p.on?'':'<small>Away</small>')+'</span>'+(H&&V.gameMode==='teams'?btn2('team2','Switch','ghost slim','data-id="'+esc(p.id)+'"'):'')+(H&&p.id!=='host'?'<button class="x" data-a="kick" data-id="'+esc(p.id)+'" aria-label="Remove '+esc(p.name)+'">×</button>':'')+'</div>').join('')}
   if(V.gameMode==='specialist'&&V.me&&!$('#subjectInput2')){const p=byId(V.me);const el=document.querySelector('#plist');if(el)el.insertAdjacentHTML('afterend','<div class="v2toolbar" id="subjectBox2"><label>Your specialist subject<input id="subjectInput2" maxlength="50" placeholder="e.g. Celtic FC" value="'+esc(p?.subject||'')+'"></label>'+btn2('subject2','Nominate subject','ghost slim')+'</div>')}
   if(V.gameMode!=='specialist')$('#subjectBox2')?.remove();
-  if(H&&H.G.settings.mode==='solo'&&$('#starthint'))$('#starthint').textContent='Offline-friendly. Progress saves on this device.';
+  if(H&&H.G.settings.mode==='solo'&&$('#starthint'))$('#starthint').textContent='Fresh questions and media are loaded from online sources.';
   if(H&&$('#net')&&H.G.settings.mode==='solo')$('#net').hidden=true;
   if(H&&$('#who')&&H.G.locked)$('#who').textContent+=' · room locked';
 };
 const oldBar2=drawBar;
 drawBar=function(){oldBar2();if(!V)return;
   if(V.me){const me=byId(V.me);if(me&&V.gameMode==='survival'&&V.phase!=='lobby')bar.insertAdjacentHTML('beforeend','<span class="life2" aria-label="'+me.lives+' lives">'+('♥'.repeat(me.lives)||'Out')+'</span>');if(me&&V.gameMode==='teams')bar.insertAdjacentHTML('beforeend','<span class="team2 team-'+esc(me.team)+'">Team '+esc(me.team)+'</span>')}
-  if(H?.G?.settings?.mode==='solo')$('.where',bar).textContent=V.round&&V.qi>=0?V.round.title+' · '+(V.qi+1)+'/'+V.round.n:'Solo quiz';
+  if(H?.G?.settings?.mode==='solo')$('.where',bar).textContent=V.round&&V.qi>=0&&V.phase!=='board'?V.round.title+' · '+(V.qi+1)+'/'+V.round.n:V.phase==='board'?'Round '+(V.ri+1)+' of '+V.total:'Solo quiz';
 };
 const oldCtl2=drawCtl;
 drawCtl=function(){oldCtl2();if(!V)return;
+  if(H&&V.phase==='sourceerror'){ctl.innerHTML='<div class="hostctl">'+btn2('retryRound2','Retry round','')+btn2('skipRound2','Skip round','ghost')+btn2('end','End quiz','ghost')+'</div>';ctl.dataset.h='sourceerror';return}
   if(H&&!['lobby','final','loading'].includes(V.phase)){
     if(!$('#hostExtra2',ctl))ctl.insertAdjacentHTML('beforeend','<div class="hostctl" id="hostExtra2">'+btn2('hostTools2','Quizmaster','ghost slim')+'</div>');
     const next=$('[data-a=next]',ctl);if(next&&['ask','memory','vote','pick'].includes(V.phase)){next.dataset.a='skip2';next.textContent='Skip question'}
   }
+  if(H&&V.phase==='intro'&&V.round?.warn&&!$('[data-a=retryRound2]',ctl))ctl.insertAdjacentHTML('beforeend',btn2('retryRound2','Try for more questions','ghost slim'));
   if(H&&V.phase==='memory'&&!$('[data-a=skip2]',ctl))ctl.insertAdjacentHTML('afterbegin',btn2('skip2','Skip question','ghost slim'));
 };
 const oldIntro2=PAGES.intro;
+PAGES.sourceerror=function(){setPage('center','<p class="count">Round '+(V.ri+1)+' of '+V.total+'</p><h1>'+esc(V.title)+'</h1><p class="msg">'+esc(V.sourceError)+'</p><p class="hint">'+(H?'Retry the live source or choose to skip this round.':'Waiting for the host to retry or skip this round.')+'</p>')};
+UPDATE.sourceerror=()=>{};
 PAGES.intro=function(){oldIntro2();if(V.wagerRound&&V.me){$('#jk').hidden=true;app.insertAdjacentHTML('beforeend','<div class="panel wager2"><h2>Choose your wager</h2><p class="hint">Risk a share of your current score. A wrong answer loses it.</p><div class="v2toolbar">'+[0,10,25].map(x=>btn2('wager2',x+'%',x===V.wager?'':'ghost','data-v="'+x+'"')).join('')+'</div></div>')}};
 const oldUpdateIntro2=UPDATE.intro;
 UPDATE.intro=function(){oldUpdateIntro2();if(V.wagerRound||V.round?.type==='practice'||V.gameMode==='daily'){if($('#jk'))$('#jk').hidden=true}$$('[data-a=wager2]').forEach(b=>b.classList.toggle('ghost',+b.dataset.v!==V.wager))};
@@ -127,6 +132,7 @@ PAGES.reveal=function(){
  if(q.memory)app.insertAdjacentHTML('beforeend',memoryGrid2(q.memory));
  if(me&&me.pts<0)app.insertAdjacentHTML('afterbegin','<p class="msg">Points lost: '+Math.abs(me.pts)+'</p>');
  if(me?.bet!==undefined)app.insertAdjacentHTML('beforeend','<p class="hint">Your wager: '+me.bet.toLocaleString('en-GB')+' points.</p>');
+ if(q.mediaCredit?.url)app.insertAdjacentHTML('beforeend','<p class="small">Image: <a href="'+safeUrl(q.mediaCredit.url)+'" target="_blank" rel="noopener noreferrer">'+esc(q.mediaCredit.name)+'</a></p>');
  if(V.me)app.insertAdjacentHTML('beforeend',btn2('report2','Flag this question','ghost slim'));
  if(PREF2().vibration&&navigator.vibrate&&V.me)navigator.vibrate(me?.ok?35:[45,60,45]);
 };
@@ -136,14 +142,21 @@ const oldBoard2=PAGES.board;
 PAGES.board=function(){oldBoard2();if(V.gameMode==='teams')app.insertAdjacentHTML('afterbegin',teamMarkup2());if(V.gameMode==='survival')app.insertAdjacentHTML('beforeend','<div class="panel">'+V.players.map(p=>'<p>'+esc(p.name)+' · '+('♥'.repeat(p.lives)||'Eliminated')+'</p>').join('')+'</div>')};
 const oldFinal2=PAGES.final;
 PAGES.final=function(){oldFinal2();recordProfile2();if(V.gameMode==='teams'){app.insertAdjacentHTML('afterbegin',teamMarkup2());$('.final>h1',app).textContent='Individual standings'}if(V.gameMode==='daily')app.insertAdjacentHTML('afterbegin','<p class="v2eyebrow">Daily challenge · '+esc(V.day)+'</p>');if(H?.G.settings.mode==='solo'){const go=$('.go',app);if(go)go.insertAdjacentHTML('beforeend',btn2('soloExit2','My stats','ghost'))}
+ if(V.skippedRounds?.length)app.insertAdjacentHTML('beforeend','<section class="panel"><h2>Rounds not played</h2>'+V.skippedRounds.map(r=>'<p>'+esc(r.title)+': '+esc(r.reason)+'</p>').join('')+'</section>');
  if(V.me&&V.history?.length)app.insertAdjacentHTML('beforeend','<details class="v2details"><summary>Your result breakdown</summary>'+V.history.map(h=>'<div class="historyrow2"><span>'+esc(h.text)+'</span><b>'+(h.result?.pts>=0?'+':'')+(h.result?.pts??0)+'</b></div>').join('')+'</details>');
  if(H)app.insertAdjacentHTML('beforeend','<div class="v2toolbar">'+btn2('results2','Export scores','ghost slim')+btn2('reports2','Question reports ('+(H.G.reports||[]).length+')','ghost slim')+'</div>');
 };
 const oldShow2=show;
 show=function(v){oldShow2(v);if(v.phase==='final')recordProfile2()};
-const oldPreset2=ACT.preset;
 Object.assign(PRE,{quick:['curated','higher','emoji'],classic:MODE2.classic.rounds,party:MODE2.party.rounds,showbiz:['celeb','movie','music','picture','news'],all:PUBLIC_ROUNDS2.filter(x=>!['topic','custom'].includes(x))});
-ACT.preset=function(b){const k=b.dataset.p;if(MODE2[k])return chooseMode2(k);oldPreset2(b);if(H.G.settings.mode==='solo'){H.G.settings.rounds=H.G.settings.rounds.filter(x=>!ROUNDS[x]?.min);saveSet(true)}};
+ACT.preset=function(b){
+ const k=b.dataset.p,s=H.G.settings;if(!PRE[k])return;
+ // Round presets are separate from elimination/specialist game formats.
+ s.gameMode='classic';s.rounds=[...PRE[k]];s.counts={};
+ if(k==='all'){s.tactics=false;s.finale=false;s.practice=false}
+ if(s.mode==='solo')s.rounds=s.rounds.filter(x=>!ROUNDS[x]?.min);
+ saveSet(true);
+};
 function download2(filename,value,type='application/json'){
  const data=typeof value==='string'?value:JSON.stringify(value,null,2),url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),3000)
 }
@@ -174,13 +187,13 @@ function profilePage2(){
 function leaguePage2(){
  const data=store.get('leagues-v2',{});staticPage2('league2',title2('Private leagues','League tables','Results of hosted games saved on this device. Set a league name when creating a room.')+(Object.keys(data).length?Object.entries(data).map(([name,games])=>{const agg={};games.forEach(g=>g.players.forEach(p=>{const k=plain(p.name),r=agg[k]||(agg[k]={name:p.name,score:0,games:0,wins:0});r.score+=p.score;r.games++;if(p.score===Math.max(...g.players.map(x=>x.score)))r.wins++}));return '<section class="panel"><h2>'+esc(name)+'</h2><p class="hint">'+games.length+' quiz nights · ranked by total points</p>'+Object.values(agg).sort((a,b)=>b.score-a.score).map((x,i)=>'<div class="historyrow2"><span>'+(i+1)+'. '+esc(x.name)+' · '+x.games+' games, '+x.wins+' wins</span><b>'+x.score.toLocaleString('en-GB')+'</b></div>').join('')+'</section>'}).join(''):'<section class="panel"><h2>No league results yet</h2><p class="hint">Name your league in host settings. Each completed quiz adds its scores to that league.</p></section>')+'<div class="v2toolbar">'+btn2('exportLeagues2','Export leagues','ghost')+btn2('importLeagues2','Import leagues','ghost')+'</div>')
 }
-function libraryPage2(){const list=store.get('templates-v2',[]);staticPage2('library2',title2('Quiz library','Your saved quizzes','Create question packs and reuse your favourite setups.')+'<section class="panel"><h2>Question bank</h2><p>'+custom2().length+' custom questions</p>'+btn2('custom2','Manage questions','')+'</section><section class="panel"><h2>Saved quiz setups</h2>'+(list.length?list.map((t,i)=>'<div class="historyrow2"><span>'+esc(t.name)+' · '+(t.settings.rounds||[]).length+' rounds</span><button class="btn ghost slim" data-a="libraryRun2" data-i="'+i+'">Host</button><button class="tiny2" data-a="templateDelete2" data-i="'+i+'" aria-label="Delete saved setup">×</button></div>').join(''):'<p class="hint">Save a setup from the host lobby.</p>')+'<div class="v2toolbar">'+btn2('exportTemplates2','Export setups','ghost slim')+btn2('importTemplates2','Import setups','ghost slim')+'</div></section>')}
+function libraryPage2(){const list=store.get('templates-v2',[]);staticPage2('library2',title2('Quiz library','Your saved quizzes','Create question packs and reuse your favourite setups.')+'<section class="panel"><h2>Your custom questions</h2><p>'+custom2().length+' custom questions</p>'+btn2('custom2','Manage questions','')+'</section><section class="panel"><h2>Saved quiz setups</h2>'+(list.length?list.map((t,i)=>'<div class="historyrow2"><span>'+esc(t.name)+' · '+(t.settings.rounds||[]).length+' rounds</span><button class="btn ghost slim" data-a="libraryRun2" data-i="'+i+'">Host</button><button class="tiny2" data-a="templateDelete2" data-i="'+i+'" aria-label="Delete saved setup">×</button></div>').join(''):'<p class="hint">Save a setup from the host lobby.</p>')+'<div class="v2toolbar">'+btn2('exportTemplates2','Export setups','ghost slim')+btn2('importTemplates2','Import setups','ghost slim')+'</div></section>')}
 function prefPage2(){const p=PREF2();staticPage2('prefs2',title2('Preferences','Make it yours','Changes apply on this device.')+'<section class="panel"><label>Display name<input id="name2" value="'+esc(store.get('name',''))+'" maxlength="16"></label><label>Player avatar<select id="avatar2">'+['','🦊','🐶','🐱','🦉','🦁','🐸','🦄','🐼','⭐','🧠','🏆','⚡'].map(a=>'<option value="'+a+'" '+(p.avatar===a?'selected':'')+'>'+(a||'Initials')+'</option>').join('')+'</select></label><label>Theme<select id="theme2">'+[['pub','Classic pub'],['night','Late night'],['christmas','Christmas'],['halloween','Halloween'],['contrast','High contrast']].map(([k,t])=>'<option value="'+k+'" '+(p.theme===k?'selected':'')+'>'+t+'</option>').join('')+'</select></label><label class="check"><input id="vibrate2" type="checkbox" '+(p.vibration?'checked':'')+'>Vibrate on answer reveal (where supported)</label>'+btn2('savePrefs2','Save settings','')+btn2('full2','Full screen','ghost')+'<p class="hint">To install Full Marks, use your browser’s Add to Home Screen or Install option when available.</p></section>')}
 function customModal2(){
  const list=custom2();modal2('Write your own questions','<form id="customform2" class="customform2"><label>Question<textarea id="customText2" required rows="2" maxlength="250"></textarea></label><label>Correct answer<input id="customRight2" required maxlength="100"></label><label>Wrong answer 1<input id="customWrong12" required maxlength="100"></label><label>Wrong answer 2<input id="customWrong22" required maxlength="100"></label><label>Wrong answer 3<input id="customWrong32" required maxlength="100"></label><label>Explanation (optional)<textarea id="customNote2" maxlength="250" rows="2"></textarea></label><button class="btn">Add question</button></form><h2>Saved questions ('+list.length+')</h2><div class="customlist2">'+list.map((q,i)=>'<div class="historyrow2"><span>'+esc(q.text)+'</span><button class="tiny2" data-a="customDelete2" data-i="'+i+'" aria-label="Delete question">×</button></div>').join('')+'</div><div class="v2toolbar">'+btn2('customExport2','Export pack','ghost slim')+btn2('customImport2','Import pack','ghost slim')+'</div>');
 }
 function setCustom2(items){const clean=items.filter(questionValid2).filter(q=>q.type==='mc').slice(0,500).map(q=>({type:'mc',text:String(q.text).slice(0,250),opts:q.opts.map(t=>t.slice(0,100)),c:q.c,note:String(q.note||'').slice(0,250),category:'Custom',key:'custom:'+plain(q.text)}));store.set('custom-v2',clean);if(H){H.G.settings.custom=clean;if(H.G.phase==='lobby')saveSet(true)}}
-function cleanSettings2(s){const out={...DEFAULTS};if(!s||typeof s!=='object')return out;for(const k of ['audience','difficulty','topic','league','gameMode'])if(typeof s[k]==='string')out[k]=s[k].slice(0,60);out.rounds=Array.isArray(s.rounds)?[...new Set(s.rounds.filter(x=>PUBLIC_ROUNDS2.includes(x)))]:[...DEFAULTS.rounds];out.per=clamp(+s.per||5,1,15);out.pace=clamp(+s.pace||1,.7,2);out.eras=(s.eras||[]).filter(x=>Object.keys(MUSIC).includes(x));out.categories=(s.categories||[]).filter(x=>CATEGORIES2.includes(x));out.counts=Object.fromEntries(Object.entries(s.counts||{}).filter(([k])=>PUBLIC_ROUNDS2.includes(k)).map(([k,v])=>[k,clamp(+v||5,1,15)]));for(const k of ['auto','speed','tactics','finale','practice','offlineBank','locked'])out[k]=!!s[k];return out}
+function cleanSettings2(s){const out={...DEFAULTS};if(!s||typeof s!=='object')return out;for(const k of ['audience','difficulty','topic','league','gameMode'])if(typeof s[k]==='string')out[k]=s[k].slice(0,60);out.rounds=Array.isArray(s.rounds)?[...new Set(s.rounds.filter(x=>PUBLIC_ROUNDS2.includes(x)))]:[...DEFAULTS.rounds];out.per=clamp(+s.per||5,1,15);out.pace=clamp(+s.pace||1,.7,2);out.eras=(s.eras||[]).filter(x=>Object.keys(MUSIC).includes(x));out.categories=(s.categories||[]).filter(x=>CATEGORIES2.includes(x));out.counts=Object.fromEntries(Object.entries(s.counts||{}).filter(([k])=>PUBLIC_ROUNDS2.includes(k)).map(([k,v])=>[k,clamp(+v||5,1,15)]));for(const k of ['auto','speed','tactics','finale','practice','locked'])out[k]=!!s[k];return out}
 function hostTools2(){
  if(!H)return;
  const g=H.G,q=H.q(),r=H.round();
@@ -190,11 +203,20 @@ function preview2(){
  const g=H.G;const rows=Object.entries(g.data).filter(([i])=>+i>=g.ri).flatMap(([i,r])=>r.qs.map((q,j)=>({i,j,r,q}))).filter(({i,j})=>+i!==g.ri||j>g.qi);
  modal2('Question preview (private)','<p class="hint">Prepared questions only. Do not display this on the shared screen.</p>'+(rows.length?rows.map(({i,j,r,q})=>'<div class="previewrow2"><small>'+esc(r.title)+' · '+(j+1)+'</small><b>'+esc(q.text||q.type)+'</b><span>'+esc(q.type==='mc'?q.opts[q.c]:q.type==='num'?q.a:q.type==='bluff'?q.truth:q.type==='list'?q.answers.map(x=>x.split('|')[0]).join(', '):q.type==='multi'?q.corrects.map(k=>q.opts[k]).join(', '):q.type==='draw'?'Drawing prompt set':q.place||q.note||'Interactive round')+'</span>'+btn2('replacePreview2','Replace','ghost slim','data-r="'+i+'" data-q="'+j+'"')+'</div>').join(''):'<p>Upcoming questions are not loaded yet.</p>'))
 }
-function replacement2(i,j){const g=H.G,r=g.data[i],q=r?.qs[j];if(!q)return toast('Question is no longer available.');const b=bankPick2(1,{...H.ctx(),used:g.sessionUsed},roundCats2[r.type]||null)[0]||bankPick2(1,{...H.ctx(),used:g.sessionUsed})[0];if(!b)return toast('No fresh backup questions.');r.qs[j]=b;g.sessionUsed.push(b.key,questionIdentity2(b));H.save();return true}
+async function replacement2(i,j){
+ const host=H,g=host?.G,r=g?.data[i],q=r?.qs[j];if(!q)return false;
+ toast('Requesting a new live question…');
+ const next=await makeRound(r.type,1,{...host.ctx(),used:g.sessionUsed,...(g.topicByRound?.[i]?{topic:g.topicByRound[i]}:{})});
+ if(H!==host||g.gameId!==host.G.gameId||g.phase==='final')return false;
+ const b=next.qs[0];if(!b){toast('No new question available. Retry or skip.');return false}
+ r.qs[j]=b;g.sessionUsed.push(...questionKeys2(b));host.save();return true;
+}
 Object.assign(ACT,{
+ retryRound2(){const h=H,g=h.G;if(!['sourceerror','intro'].includes(g.phase)||h.roundTransition)return;delete g.data[g.ri];g.ri--;h.nextRound()},
+ skipRound2(){const h=H,g=h.G;if(g.phase!=='sourceerror'||h.roundTransition)return;(g.skippedRounds||=[]).push({title:ROUNDS[g.plan[g.ri]].t,reason:g.sourceError});h.nextRound()},
  mode2:b=>chooseMode2(b.dataset.key),subject2(){const v=$('#subjectInput2')?.value.trim();if(v)tell({t:'subject',subject:v})},
  solo2(){unlock();startHost('solo',store.get('name','You')||'You')},
- daily2(){unlock();startHost('solo',store.get('name','You')||'You');Object.assign(H.G.settings,{gameMode:'daily',rounds:['daily'],per:10,counts:{},speed:false,auto:false,tactics:false,practice:false,finale:false,offlineBank:true,league:''});H.start()},
+ daily2(){unlock();startHost('solo',store.get('name','You')||'You');Object.assign(H.G.settings,{gameMode:'daily',rounds:['daily'],per:10,counts:{},speed:false,auto:false,tactics:false,practice:false,finale:false,league:''});H.start()},
  profile2:profilePage2,league2:leaguePage2,library2:libraryPage2,prefs2:prefPage2,
  soloExit2(){if(H){H.end();H=null}profilePage2()},
  savePrefs2(){const p={theme:$('#theme2').value,vibration:$('#vibrate2').checked,avatar:$('#avatar2').value};store.set('preferences-v2',p);store.set('name',$('#name2').value.trim());applyTheme2();toast('Preferences saved');prefPage2()},
@@ -209,8 +231,8 @@ Object.assign(ACT,{
  skip2(b){sure(b,'Confirm skip?',()=>{H.G.deadline=0;H.G.paused=false;H.nextQ()})},
  next(){const g=H.G;g.paused=false;g.deadline=0;H.advance()},
  hostTools2,preview2,
- replace2(b){sure(b,'Replace now?',()=>{const g=H.G;if(replacement2(g.ri,g.qi)){closeModal2();g.qi--;H.nextQ()}})},
- replacePreview2(b){if(replacement2(+b.dataset.r,+b.dataset.q))preview2()},
+ replace2(b){sure(b,'Replace now?',async()=>{const h=H,g=h.G,i=g.ri,j=g.qi,was=g.deadline;g.deadline=0;if(await replacement2(i,j)&&H===h&&g.ri===i&&g.qi===j){closeModal2();g.qi--;h.nextQ()}else if(H===h&&g.ri===i&&g.qi===j){g.deadline=was?Math.max(Date.now()+5000,was):0;h.push()}})},
+ async replacePreview2(b){if(await replacement2(+b.dataset.r,+b.dataset.q))preview2()},
  score2(){modal2('Adjust player scores','<p class="hint">Enter a positive or negative points adjustment. Scores cannot go below zero.</p>'+Object.values(H.G.players).map(p=>'<form class="scoreform2" data-id="'+esc(p.id)+'"><label>'+esc(p.name)+' · '+p.score+' points<input type="number" step="1" min="-100000" max="100000" required placeholder="± points"></label><button class="btn slim">Apply</button></form>').join(''))},
  report2(){modal2('Flag this question','<p class="hint">The host will receive the question and your reason.</p><form id="reportform2"><label>What is wrong?<select id="reportReason2"><option>Incorrect answer</option><option>Ambiguous question</option><option>Image or sound did not load</option><option>Other issue</option></select></label><button class="btn">Send report</button></form>')},
  reports2(){const a=H.G.reports||[];modal2('Question reports',a.length?a.map(x=>'<div class="previewrow2"><b>'+esc(x.question)+'</b><span>'+esc(x.reason)+' · '+esc(x.name)+'</span></div>').join('')+btn2('exportReports2','Export reports','ghost slim'):'<p>No reports yet.</p>')},
