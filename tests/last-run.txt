@@ -1,0 +1,33 @@
+PASS curated bank unique questions: 89
+PASS daily challenge deterministic across devices and dates
+PASS round curated 3 mc,mc,mc
+PASS round connection 3 mc,mc,mc
+PASS round top10 3 list,list,list
+PASS round memory 3 mc,mc,mc
+PASS round higher 3 mc,mc,mc
+PASS round survey 3 survey,survey,survey
+PASS round eliminator 3 multi,multi,multi
+PASS round scotland 3 mc,mc,mc
+PASS round british 3 mc,mc,mc
+PASS round daily 10 mc,mc,mc,mc,mc,mc,mc,mc,mc,mc
+PASS round closest 3 num,num,num
+PASS round map 3 pin,pin,pin
+PASS round order 3 order,order,order
+PASS round world 3 mc,mc,mc
+PASS round emoji 3 mc,mc,mc
+PASS round bluff 3 bluff,bluff,bluff
+PASS round draw 3 draw,draw,draw
+PASS round music 3 mc,mc,mc
+PASS round picture 3 mc,mc,mc
+PASS round news 3 mc,mc,mc
+PASS round topic 3 mc,mc,mc
+PASS 50/50, double down, authoritative answer checking and scoring
+PASS second chance permits exactly one retry
+PASS bank card protects final wager
+PASS survival wrong answers cost a life
+PASS survey scores real room majority
+PASS memory phase hides question until preview expires, answer withheld
+PASS locked room and reconnect-token enforcement
+PASS six-character random room code
+PASS full round preparation and uniqueness tracking
+ALL ENGINE TESTS PASSED
