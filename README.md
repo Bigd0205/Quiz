@@ -1,36 +1,47 @@
-# Full Marks 2.0.1 | Live questions
+# Full Marks 3.2.0
 
-## Install on your current GitHub Pages site
+A multiplayer quiz for one room or many. It runs on GitHub Pages with no accounts, no keys and no server of its own.
 
-1. End active games and keep your current GitHub commit as a rollback point.
-2. Extract this ZIP. Upload the **contents** (not the containing folder) to the same repository and publishing directory you use for Full Marks.
-3. Replace `index.html`, `sw.js` and the assets with the packaged versions, including new `assets/live-sources.js`. You may delete the old `assets/question-bank.js`, which is no longer loaded or needed.
-4. Commit the changes together and wait for GitHub Pages to finish deploying.
-5. Close any existing quiz tabs and reload https://bigd0205.github.io/Quiz/ when the deployment has finished. The homepage version reads **2.0.1**. Start a new quiz, rather than resuming a pre-update checkpoint containing old questions.
-6. Test a short quiz and then test a multiplayer room with a separate device. No account or new API key is needed for the default sources.
+## Install
 
-## What changed
+1. Finish any game in progress.
+2. Unzip, then upload everything inside to the same GitHub repository, replacing the old files.
+3. Commit, wait two or three minutes, then close and reopen every quiz tab. The home page should say 3.2.0.
+4. Open Settings and press **Check every round**. It asks each round for questions from the live sources and lists any that fail.
 
-- Everything clears conflicting game format settings (including Survival and Specialist); it plays all eligible selected rounds. Solo excludes the three rounds requiring a group. If a source fails, the host chooses Retry or Skip; no auto-skipping or text replacement of media questions.
-- Removed offline trivia bank and offline-only option. New factual questions are fetched or generated from live source data as rounds are prepared. The next suitable round is prepared in the background; music is requested when its round begins rather than far in advance.
-- Duplicate filtering uses source IDs, normalised question text, media identity and the local device's recent-question history (up to 15,000 stored identifiers). This reduces repeated questions in a game or between games. It is not semantic AI deduplication across different sources or across devices.
-- General knowledge: The Trivia API, Open Trivia Database and Wikipedia. Scotland and UK/Ireland rounds use live category discovery. Wikipedia clue rounds combine live category browsing with the original seed-topic mechanism.
-- Current affairs and celebrity rounds continue to use Wikipedia's current-events pages and existing RSS-based news integrations.
-- Film questions are generated using current Wikipedia article data. The app searches Wikimedia Commons for freely licensed stills with attribution and, where appropriate for a release-year question, uses the existing Wikipedia film thumbnail. A film's thumbnail may be a poster rather than a still. Photos are not shown on film-identification questions if they might disclose the title. Movie clips were not added.
-- Music retains the original media-source mechanism. Audio must be supplied for a question to enter that round. Availability, playback policies and provider support can differ across devices; no music is bundled. A blocked clip can be retried, replaced through Quizmaster controls or skipped.
-- Photo rounds require an actual picture URL. If the image source fails during preparation, retry the round. If the image fails on a device during play, replace or skip the question.
-- Higher/Lower, Top Ten, flags and maps generate questions from live country metadata. Connection and Eliminator generate from category or trivia responses. Historical order and closest-wins use Wikipedia On This Day.
-- Memory boards are generated randomly. Draw, Emoji, survey and optional custom rounds use the original puzzle/prompt mechanisms rather than a factual offline question bank. They do not require a news or trivia source; their recent prompts are checked for repeats. Explicit custom-question packs remain available if you choose them.
-- Daily challenge now requests new questions on each attempt rather than reusing a deterministic offline bank. Scores remain local.
+## New in 3.2.0
 
-## Important limitations
+- **Reading time.** Long questions get extra seconds, worked out from their length. The speed bonus does not start to fall until that time has passed. Family level gets more. Long answer notes stay up longer too.
+- **Daily challenge.** The same ten questions for everyone on the same date, with a score to share and a streak. Your first score of the day is the one that counts.
+- **Family pack.** Your own photos and facts as a round. Find it in Quiz library, or in setup under Save, load and room tools.
+- **Quick start.** 15, 30 or 60 minutes at the top of setup.
+- **Buzzer night.** First to buzz answers out loud. Players take turns to mark, or pick one quizmaster in Extra rules.
+- **Catch-up scoring.** The last round counts double and anyone 2,000 behind earns a quarter extra. Off unless you tick it or use Quick start.
+- **Sing the next bit.** The clip cuts out, one player carries on, everyone else votes.
+- **Tournament.** Knockout pairs, five questions a match, with a bracket.
+- **Late joiners.** The code works during a game. New players start on the average score.
 
-Full Marks runs on static GitHub Pages without a backend or API key. It builds questions from public data using templates, not an LLM. Live services may be rate limited, change APIs, produce misleading data, or be inaccessible. A source error stops the selected round and asks the host what to do. A round may return fewer than the requested number of valid new questions; the introduction states the number and offers a retry. Free sources do not guarantee an unlimited supply or perfectly accurate questions. Report question issues with the existing report button.
+Family pack photos stay in the browser of the device where you added them. Use Save pack to a file to move or back them up. During a game a photo goes to the players in the room and nowhere else.
 
-IMDb's licensed metadata API is not included, and the application does not scrape IMDb. Film data uses Wikipedia and Wikimedia Commons. Movie clips were not included because freely licensed, accurate clips are not consistently available. The current film stills/artwork depend on what the image providers return; not every movie question has a picture.
+## Fixed in 3.1.0
 
-All existing local profiles and saved quiz setups remain on the device. Existing custom questions and player stats are retained. Private leagues and checkpoints are local, not global accounts. Internet is required for live quizzes. The service worker still caches the local interface for installation or reopening, but it does not cache an offline question bank.
+- Flags and shapes, Drop a pin, Top Ten, Higher or Lower, The Impostor, Real or Ridiculous, Lost Tourist and The Auction work again. Country facts now travel with the app.
+- Rounds no longer run dry. New questions come first. When a round has used everything, the question asked longest ago returns.
+- Scotland, British & Irish, Who or what am I?, Mystery Person and Before They Were Famous use well-known subjects. The clues are still written live from Wikipedia.
+- The Connection has its own puzzles. Bluff leaves out answers that give nothing away. Closest wins and Put it in order mix famous events with live ones.
+- How Much?! asks about film budgets and box office. Six Degrees of Hollywood has well-known actors built in.
+- The Eliminator no longer uses very long questions.
+- Music rounds avoid repeating the same artists.
+- Typed country answers accept short names such as USA and small spelling slips.
+- The sound button is at the top and the sound plays by itself where the browser allows it.
+- One award per achievement, correct grammar in challenges, and a much shorter setup page.
 
-## Testing
+## Where questions come from
 
-Run `node tests/engine.cjs`. The engine tests use synthetic network responses and test every round transition, source failure/Retry/Skip, media-presence rules, fresh-question exclusion and existing scoring. They do not contact actual providers or play audio. See `tests/last-run.txt` for results. After deploying, live media and each live API must be checked in the actual browsers/devices you plan to use. An attempted local headless-browser run was blocked by the missing Chromium executable; the new version has not been deployed or visually tested on your GitHub site.
+The Trivia API, Open Trivia Database, Wikipedia, news headlines, Deezer and iTunes previews, World Bank populations, and lists inside the app. Live services can change or close. A round that cannot reach its source lets the host retry or skip.
+
+Country data: world-countries (ODbL), GeoNames (CC BY 4.0), World Bank (CC BY 4.0). Wikipedia text is CC BY-SA 4.0. The Trivia API is for non-commercial use.
+
+## Tests
+
+`node tests/engine.cjs` plays every round with made-up data, including with all outside services switched off. It cannot tell you whether a live service is up. Use **Check every round** on the real site for that.

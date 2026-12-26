@@ -60,7 +60,7 @@ const store={get(k,d){try{const v=localStorage.getItem('fullmarks-'+k);return v?
 
 /* questions already used on this device are skipped until the pool runs low */
 let seen=store.get('seen',[]);
-const fresh=(list,key)=>{const s=new Set(seen);const a=[],b=[];for(const x of shuffle(list))(s.has(key(x))?b:a).push(x);return a.concat(b)};
+const fresh=(list,key)=>{const s=new Map(seen.map((k,i)=>[k,i]));const a=[],b=[];for(const x of shuffle(list))(s.has(key(x))?b:a).push(x);return a.concat(b.sort((x,y)=>s.get(key(x))-s.get(key(y))))}; /* unused first, then longest ago */
 const markSeen=k=>{seen.push(k);if(seen.length>15000)seen=seen.slice(-12000);store.set('seen',seen)};
 
 /* ---------- network ---------- */
@@ -168,7 +168,7 @@ const poolOf=(c,ctx)=>ctx.family?POOLS[c].t.filter(t=>!FAMILY_SKIP.has(t)):POOLS
 
 /* ---------- rounds ---------- */
 async function genWiki(n,ctx){
-  const cats=Object.keys(POOLS).filter(c=>!ctx.family||c!=='painting');
+  const cats=Object.keys(POOLS).filter(c=>c!=='film'&&(!ctx.family||c!=='painting'));
   const cand=fresh(cats.flatMap(c=>poolOf(c,ctx).map(t=>({c,t}))),x=>'cl:'+x.t).slice(0,Math.max(20,n*3));
   const data=await wiki(cand.map(x=>x.t),['extracts']);
   const out=[],used={};
@@ -252,7 +252,7 @@ async function tracksFor(artist){
 }
 async function genMusic(n,ctx){
   const eras=ctx.eras&&ctx.eras.length?ctx.eras:Object.keys(MUSIC);
-  const cand=[];const per=eras.map(e=>fresh(MUSIC[e],a=>'mu:'+a));
+  const cand=[];const heard=new Set(ctx.used||[]),per=eras.map(e=>fresh(MUSIC[e].filter(a=>!heard.has('mu:'+a)),a=>'mu:'+a));
   for(let i=0;cand.length<n+6&&i<30;i++)eras.forEach((e,j)=>per[j][i]&&cand.push({e,a:per[j][i]}));
   const out=[];
   for(let i=0;i<cand.length&&out.length<n;i+=4){
@@ -282,7 +282,7 @@ async function liveEvents(ctx){
   return otd;
 }
 const yearRange=y=>y>=1900?[1900,NOW]:y>=1700?[1700,NOW]:[1000,NOW];
-const evQ=(e)=>{const [min,max]=yearRange(e[0]);return{type:'num',text:'In which year did this happen?',body:e[1]+'.',a:e[0],min,max,step:1,year:1,scale:Math.max(8,(max-min)/14),key:'ev:'+e[1],src:e[2]?wsrc(e[2]):null}};
+const evQ=(e)=>{const [min,max]=yearRange(e[0]);return{type:'num',text:'In which year did this happen?',body:String(e[1]).replace(/\.+$/,'')+'.',a:e[0],min,max,step:1,year:1,scale:Math.max(8,(max-min)/14),key:'ev:'+e[1],src:e[2]?wsrc(e[2]):null}};
 const miles=(a,b)=>{const r=Math.PI/180,x=Math.sin((b[0]-a[0])*r/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin((b[1]-a[1])*r/2)**2;return 7918*Math.asin(Math.sqrt(Math.min(1,x)))};
 async function genClosest(n,ctx){
   let live=[];try{live=await liveEvents(ctx)}catch(e){}
@@ -357,7 +357,7 @@ async function genEmoji(n){
   return fresh(all,x=>'em:'+x.a).slice(0,n).map(x=>mc(name[x.k],x.a,shuffle(EMOJI[x.k]).map(y=>y[1]),{media:{emoji:x.e},key:'em:'+x.a}));
 }
 async function genViews(n,ctx){
-  const cats=shuffle(['famous','film','tv','animal','food','landmark','dog','sport']);
+  const cats=shuffle(['famous','tv','animal','food','landmark','dog','sport']);
   const sets=[];for(let i=0;i<n+3;i++){const c=cats[i%cats.length];sets.push({c,t:shuffle(poolOf(c,ctx)).slice(0,4)})}
   const d=await wiki([...new Set(sets.flatMap(s=>s.t))],['pageviews']);
   const sum=t=>d[t]&&d[t].pageviews?Object.values(d[t].pageviews).reduce((a,b)=>a+(b||0),0):0;
@@ -417,7 +417,7 @@ POOLS.film.t.push('The Godfather','Star Wars (film)','The Empire Strikes Back','
 const CELEBS=['Harry Styles','Dua Lipa','Taylor Swift','Adele','Ed Sheeran','Rihanna','Beyoncé','Lady Gaga','Billie Eilish','Ariana Grande','Sabrina Carpenter','Olivia Rodrigo','Justin Bieber','Selena Gomez','Miley Cyrus','Katy Perry','Robbie Williams','Kylie Minogue','Lewis Capaldi','Cheryl (singer)','Rod Stewart','Lulu (singer)','Zendaya','Timothée Chalamet','Tom Holland','Margot Robbie','Ryan Gosling','Ryan Reynolds','Blake Lively','Brad Pitt','Angelina Jolie','Jennifer Aniston','George Clooney','Leonardo DiCaprio','Tom Cruise','Tom Hardy','Idris Elba','Hugh Grant','Olivia Colman','Ncuti Gatwa','David Tennant','James McAvoy','Ewan McGregor','Kate Winslet','Emma Watson','Daniel Radcliffe','Daniel Craig','Florence Pugh','Pedro Pascal','Dwayne Johnson','Holly Willoughby','Alison Hammond','Graham Norton','Claudia Winkleman','Tess Daly','Lorraine Kelly','Susanna Reid','Rylan Clark','Stacey Solomon','Amanda Holden','Simon Cowell','Gordon Ramsay','Jeremy Clarkson','Dermot O\'Leary','Vernon Kay','Paddy McGuinness','Michael McIntyre','Kevin Bridges','Jimmy Carr','Alan Carr','David Beckham','Victoria Beckham','Kim Kardashian','Kylie Jenner','Paris Hilton','Oprah Winfrey','Ellen DeGeneres','Jennifer Lopez','Britney Spears','Gemma Collins'];
 const STAGE=[['Elton John','Reginald Dwight','m'],['Lady Gaga','Stefani Germanotta','f'],['Bruno Mars','Peter Hernandez','m'],['Lana Del Rey','Elizabeth Grant','f'],['Katy Perry','Katheryn Hudson','f'],['Nicolas Cage','Nicolas Coppola','m'],['Whoopi Goldberg','Caryn Johnson','f'],['Michael Caine','Maurice Micklewhite','m'],['David Bowie','David Jones','m'],['Freddie Mercury','Farrokh Bulsara','m'],['Vin Diesel','Mark Sinclair','m'],['Sting','Gordon Sumner','m'],['Bono','Paul Hewson','m'],['P!nk','Alecia Moore','f'],['Jamie Foxx','Eric Bishop','m'],['Lulu','Marie Lawrie','f'],['Ben Kingsley','Krishna Bhanji','m'],['Marilyn Monroe','Norma Jeane Mortenson','f'],['John Wayne','Marion Morrison','m'],['Cary Grant','Archibald Leach','m'],['Snoop Dogg','Calvin Broadus','m'],['Jay-Z','Shawn Carter','m'],['The Weeknd','Abel Tesfaye','m'],['Lorde','Ella Yelich-O\'Connor','f'],['Cilla Black','Priscilla White','f'],['Cliff Richard','Harry Webb','m'],['David Tennant','David McDonald','m'],['Olivia Colman','Sarah Colman','f'],['Tina Turner','Anna Mae Bullock','f'],['Stormzy','Michael Owuo','m'],['Ringo Starr','Richard Starkey','m'],['Judy Garland','Frances Gumm','f']];
 /* stories about crime, courts, illness or private lives are left out, so nobody's name is ever offered as a wrong answer to one */
-const TOUCHY=/\b(accus|alleg|arrest|convict|charge[ds]?\b|corrupt|sued|sues|suing|guilty|trial|jail|court|lawsuit|polic|fraud|assault|harass|racis|drug|illness|dementia|diagnos|hospital|surgery|stroke|funeral|tribute|mourn|obituar|grief|miscarr|suffer|rehab|addict|divorc|affair|split|scandal|weight|ozempic|stalk|threat|war\b|missile|drone|strike[sd]?\b|refugee|hostag|impeach|resign|militar|gaza|ukrain|extremis|blockade|separatist|doping|kidney|organ\b|donat|menopaus|disease|disorder|health|mental|feud|estrang|vow|baby|pregnan|dig at|fresh dig|slam|naked|topless|sex|ex-|exes|pension|grave|tragic|heartbr|battle|struggl)/i;
+const TOUCHY=/\b(accus|alleg|arrest|convict|charge[ds]?\b|corrupt|sued|sues|suing|guilty|trial|jail|court|lawsuit|polic|fraud|assault|harass|racis|drug|illness|dementia|diagnos|hospital|surgery|stroke|funeral|tribute|mourn|obituar|grief|miscarr|suffer|rehab|addict|divorc|affair|split|scandal|weight|ozempic|stalk|threat|war\b|missile|drone|strike[sd]?\b|refugee|hostag|impeach|resign|militar|gaza|ukrain|extremis|blockade|separatist|nightmare|warfare|doping|kidney|organ\b|donat|menopaus|disease|disorder|health|mental|feud|estrang|vow|baby|pregnan|dig at|fresh dig|slam|naked|topless|sex|ex-|exes|pension|grave|tragic|heartbr|battle|struggl)/i;
 const softOK=t=>!GRIM.test(t)&&!TOUCHY.test(t);
 const MONTHS='January February March April May June July August September October November December'.split(' ');
 const dayName=d=>d.getUTCDate()+' '+MONTHS[d.getUTCMonth()];
@@ -448,7 +448,7 @@ async function headlineQs(items,n,pool,label){
     const who=names.filter(t=>isPerson(info[t])).map(t=>info[t].title),a=top.filter(t=>isPerson(info[t])).map(t=>info[t].title).find(t=>!used.has(t));if(!a)continue;
     const hide=t=>redact(t,noBr(a));let body=hide(i.t.replace(/\.$/,''))+'.';
     if(!body.includes('_____')||body.replace(/_|\W/g,'').length<30)body+=' '+hide(sentences(i.d)[0]||'');
-    if(!body.includes('_____'))continue;
+    if(!body.includes('_____')||/_____ \p{Lu}[\p{L}]+['’]s/u.test(body))continue;
     const j=jobOf(by[a]),inStory=new Set(who);
     const w=shuffle(people.filter(p=>p!==a&&!inStory.has(p)&&jobOf(by[p])===j)).concat(shuffle(people.filter(p=>p!==a&&!inStory.has(p))));
     if(w.length<3)continue;used.add(a);
@@ -504,11 +504,12 @@ async function genCeleb(n,ctx){
     ()=>{const four=shuffle(c).slice(0,4).sort((a,b)=>views(b)-views(a));if(four.length<4||!views(four[3])||views(four[0])<views(four[1])*1.15)return null;
       return mc('Who has been looked up most on Wikipedia in the last two weeks?',noBr(four[0]),four.slice(1).map(noBr),{note:four.map(t=>noBr(t)+': '+views(t).toLocaleString('en-GB')).join('. ')+' views.',key:'cv:'+four.join(),src:{name:'Wikipedia page views',url:'https://pageviews.wmcloud.org'}})},
     ()=>{const t=pick(c);if(!t)return null;const y=bornIn(info[t]);const o=yearOpts(y);return {type:'mc',text:'In which year was '+noBr(t)+' born?',opts:o.map(String),c:o.indexOf(y),key:'birth:'+t,src:wsrc(info[t].title)}},
+    ()=>{const s=fresh(STAGE,s=>'st:'+s[0])[rnd(4)];return mc('Which star was born '+s[1]+'?',s[0],shuffle(STAGE.filter(x=>x!==s&&x[2]===s[2])).map(x=>x[0]),{key:'st:'+s[0],src:{name:'Full Marks real names list'}})},
     ()=>{const four=shuffle(c).slice(0,4).sort((a,b)=>bornIn(info[a])-bornIn(info[b]));if(four.length<4||bornIn(info[four[0]])===bornIn(info[four[1]]))return null;
       return mc('Who is the oldest?',noBr(four[0]),four.slice(1).map(noBr),{note:four.map(t=>noBr(t)+', '+bornIn(info[t])).join('. ')+'.',key:'ol:'+four.join(),src:wsrc(info[four[0]].title)})},
     ()=>{const t=fresh(c.filter(t=>info[t].thumbnail),t=>'pic:'+t)[0];return t?mc('Who is this?',noBr(t),same(t,9).map(noBr),{media:{img:info[t].thumbnail.source,fx:'blur'},key:'pic:'+t,src:wsrc(info[t].title)}):null}
   ];
-  const keys=new Set();for(let i=0,g=0;out.length<n&&g<60;g++){const q=make[i++%4]();if(q&&q.opts.length===4&&!keys.has(q.key)){keys.add(q.key);out.push(q)}}
+  const keys=new Set();for(let i=0,g=0;out.length<n&&g<60;g++){const q=make[i++%make.length]();if(q&&q.opts.length===4&&!keys.has(q.key)){keys.add(q.key);out.push(q)}}
   return shuffle(out);
 }
 const NM=/(?<!\p{L})\p{Lu}[\p{L}'’.\-]+(?: (?:\p{Lu}[\p{L}'’.\-]*|de|van|von|del|di))* \p{Lu}[\p{L}'’\-]+/gu;
@@ -576,50 +577,63 @@ async function relayKeys(code){
   return{topic:'fullmarksquiz2/'+[...bits.slice(32,48)].map(x=>x.toString(16).padStart(2,'0')).join(''),key:await crypto.subtle.importKey('raw',bits.slice(0,32),'AES-GCM',false,['encrypt','decrypt'])};
 }
 const canRelay=()=>!!(window.WebSocket&&window.crypto&&crypto.subtle);
+/* once two devices have met, they agree a fresh key that never travels, so the room code alone cannot open their messages */
+const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u))),unb64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const newPair=async()=>{const p=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},false,['deriveKey']);return{p,pub:b64(await crypto.subtle.exportKey('raw',p.publicKey))}};
+const meet=async(pair,pub)=>crypto.subtle.deriveKey({name:'ECDH',public:await crypto.subtle.importKey('raw',unb64(pub),{name:'ECDH',namedCurve:'P-256'},false,[])},pair.p.privateKey,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 class Wire{ /* one link over one relay server, with sealing, ordering and splitting of long messages */
   constructor(key){this.key=key;this.out=Promise.resolve();this.in=Promise.resolve();this.parts={}}
-  send(mq,topic,from,obj){
+  send(mq,topic,from,obj,sess){
     const s=JSON.stringify(obj),id=Math.random().toString(36).slice(2,8),n=Math.ceil(s.length/20000);
-    this.out=this.out.then(async()=>{for(let i=0;i<n;i++){const iv=crypto.getRandomValues(new Uint8Array(12));
-      const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},this.key,te.encode(JSON.stringify([from,id,i,n,s.slice(i*20000,(i+1)*20000)]))));
-      const o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);mq.pub(topic,o)}}).catch(e=>console.warn('relay send',e));
+    this.out=this.out.then(async()=>{const head=sess?new Uint8Array([1,...te.encode(from.padEnd(10,'0').slice(0,10))]):new Uint8Array([0]);
+      for(let i=0;i<n;i++){const iv=crypto.getRandomValues(new Uint8Array(12));
+      const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},sess||this.key,te.encode(JSON.stringify([from,id,i,n,s.slice(i*20000,(i+1)*20000)]))));
+      const o=new Uint8Array(head.length+12+c.length);o.set(head);o.set(iv,head.length);o.set(c,head.length+12);mq.pub(topic,o)}}).catch(e=>console.warn('relay send',e));
   }
-  read(b,cb){
+  read(b,cb,sessOf,stranger){
     this.in=this.in.then(async()=>{
-      let from,id,i,n,s;try{[from,id,i,n,s]=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},this.key,b.slice(12))))}catch(e){return}
-      if(n===1)return cb(from,JSON.parse(s));
+      let key=this.key,at=1;
+      if(b[0]===1){const id=td.decode(b.slice(1,11));key=sessOf(id);at=11;if(!key)return stranger&&stranger(id)}else if(b[0]!==0)return;
+      let from,id,i,n,s;try{[from,id,i,n,s]=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(at,at+12)},key,b.slice(at+12))))}catch(e){return}
+      const known=b[0]===1;
+      if(n===1)return cb(from,JSON.parse(s),known);
       const k=from+id,p=this.parts[k]||(this.parts[k]=[]);if(!(n<400&&i<n))return;p[i]=s;
-      if(p.filter(x=>x!==undefined).length===n){delete this.parts[k];cb(from,JSON.parse(p.join('')))}
+      if(p.filter(x=>x!==undefined).length===n){delete this.parts[k];return cb(from,JSON.parse(p.join('')),known)}
     }).catch(e=>console.error(e));
   }
 }
 class RelayHost{
-  constructor(code,accept,onstate){this.mqs=[];this.links={};this.dead=false;
-    if(canRelay())relayKeys(code).then(({topic,key})=>{if(this.dead)return;
-      RELAYS().forEach((url,r)=>{const wire=new Wire(key);const mq=new Mqtt(url,topic+'/h',b=>wire.read(b,(from,m)=>{
+  constructor(code,accept,onstate){this.mqs=[];this.links={};this.sess={};this.dead=false;
+    if(canRelay())Promise.all([relayKeys(code),newPair()]).then(([{topic,key},pair])=>{if(this.dead)return;
+      RELAYS().forEach((url,r)=>{const wire=new Wire(key);const mq=new Mqtt(url,topic+'/h',b=>wire.read(b,async(from,m,known)=>{
         const id=r+':'+from;let c=this.links[id];
-        if(!c||!c.open){if(m.t==='_bye')return;
-          c=this.links[id]={open:true,h:{},on(e,f){this.h[e]=f},send(o){if(this.open)wire.send(mq,topic+'/'+from,'h',o)},close:()=>{if(!c.open)return;c.send({t:'_bye'});c.open=false;delete this.links[id];c.h.close&&c.h.close()}};
-          accept(c);c.send({t:'_ok'});if(m.t==='_hi')return}
-        if(m.t==='_hi')return c.send({t:'_ok'});
+        if(m.t==='_hi'&&!known){
+          if(typeof m.pk!=='string')return;
+          this.sess[id]=await meet(pair,m.pk);
+          if(!c||!c.open){c=this.links[id]={open:true,h:{},on(e,f){this.h[e]=f},send:o=>{if(c.open)wire.send(mq,topic+'/'+from,'h',o,this.sess[id])},close:()=>{if(!c.open)return;c.send({t:'_bye'});c.open=false;delete this.links[id];c.h.close&&c.h.close()}};accept(c)}
+          return wire.send(mq,topic+'/'+from,'h',{t:'_ok',pk:pair.pub});
+        }
+        if(!known||!c||!c.open)return;
         if(m.t==='_bye'){c.open=false;delete this.links[id];return c.h.close&&c.h.close()}
-        c.h.data&&c.h.data(m)}),onstate);this.mqs.push(mq)})}).catch(e=>console.warn(e))}
+        c.h.data&&c.h.data(m)},id=>this.links[r+':'+id]&&this.sess[r+':'+id],id=>wire.send(mq,topic+'/'+id,'h',{t:'_who'})),onstate);this.mqs.push(mq)})}).catch(e=>console.warn(e))}
   get up(){return this.mqs.some(m=>m.up)}
   close(){this.dead=true;setTimeout(()=>this.mqs.forEach(m=>m.close()),500)}
 }
 class RelayClient{ /* tries every relay server, keeps the first the host answers on */
-  constructor(code,on){this.mqs=[];this.open=false;this.dead=false;const me=Math.random().toString(36).slice(2,12);
-    if(canRelay())relayKeys(code).then(({topic,key})=>{if(this.dead)return;
-      const t0=Date.now();RELAYS().forEach((url,r)=>{const wire=new Wire(key),mq=new Mqtt(url,topic+'/'+me,b=>wire.read(b,(from,m)=>{
+  constructor(code,on){this.mqs=[];this.open=false;this.dead=false;const me=(Math.random().toString(36).slice(2)+'0000000000').slice(0,10);
+    if(canRelay())Promise.all([relayKeys(code),newPair()]).then(([{topic,key},pair])=>{if(this.dead)return;
+      const t0=Date.now();RELAYS().forEach((url,r)=>{const wire=new Wire(key),mq=new Mqtt(url,topic+'/'+me,b=>wire.read(b,async(from,m,known)=>{
           if(from!=='h'||this.dead)return;
-          if(m.t==='_ok'){if(!this.open){this.open=true;this.use={wire,mq};this.mqs.filter(x=>x!==mq).forEach(x=>x.close());clearInterval(this.knock);on.open()}else if(this.use.mq===mq&&Date.now()-this.at>3000)on.open();this.at=Date.now();return}
-          if(!this.use||this.use.mq!==mq)return;
+          if(m.t==='_who'&&!known)return wire.send(mq,topic+'/h',me,{t:'_hi',pk:pair.pub});
+          if(m.t==='_ok'&&!known){if(this.open&&this.use.mq!==mq)return;const renewed=this.pk!==m.pk;if(renewed||!this.sess){this.sess=await meet(pair,m.pk);this.pk=m.pk}
+            if(!this.open){this.open=true;this.use={wire,mq};this.mqs.filter(x=>x!==mq).forEach(x=>x.close());clearInterval(this.knock);on.open()}else if(renewed||Date.now()-this.at>3000)on.open();this.at=Date.now();return}
+          if(!known||!this.use||this.use.mq!==mq)return;
           if(m.t==='_bye'){this.open=false;return on.close()}
-          on.data(m)}),()=>{hi()});
-        const hi=()=>{if(mq.up&&!this.open&&Date.now()-t0>=r*4500)wire.send(mq,topic+'/h',me,{t:'_hi'})};
+          on.data(m)},()=>this.sess),()=>{hi()});
+        const hi=()=>{if(mq.up&&!this.open&&Date.now()-t0>=r*4500)wire.send(mq,topic+'/h',me,{t:'_hi',pk:pair.pub})};
         this.mqs.push(mq);(this.his=this.his||[]).push(hi)});
       this.knock=setInterval(()=>this.his.forEach(f=>f()),1500);this.topic=topic+'/h';this.me=me}).catch(e=>console.warn(e))}
-  send(o){if(this.open)this.use.wire.send(this.use.mq,this.topic,this.me,o)}
+  send(o){if(this.open)this.use.wire.send(this.use.mq,this.topic,this.me,o,this.sess)}
   close(){if(this.dead)return;if(this.open)this.send({t:'_bye'});this.open=false;this.dead=true;clearInterval(this.knock);setTimeout(()=>this.mqs.forEach(m=>m.close()),500)}
 }
 
@@ -638,7 +652,7 @@ class Host{
     if(resume){for(const p of Object.values(this.G.players))p.on=p.id==='host';
       const g=this.G;g.paused=false;g.k++;
       if(['loading','intro','sourceerror'].includes(g.phase)){this.G.ri--;}
-      else if(['ask','vote','pick','reveal','memory'].includes(g.phase)&&g.qi>=0){if(g.phase!=='reveal')g.qi--;}
+      else if(['ask','vote','pick','reveal','memory','event3'].includes(g.phase)&&g.qi>=0){if(g.phase!=='reveal')g.qi--;}
     }
     this.openRoutes();
     this.timer=setInterval(()=>this.tick(),200);
@@ -649,7 +663,7 @@ class Host{
     const ph=this.resume.phase;this.resume=null;
     if(ph==='lobby'||ph==='final')return this.push();
     if(ph==='loading'||ph==='intro'||ph==='sourceerror')return this.nextRound();
-    if(ph==='board')return this.nextRound();
+    if(ph==='board'||ph==='roundvote3')return this.nextRound();
     if(!g.data[g.ri]){g.ri--;return this.nextRound()}
     return this.nextQ();
   }
@@ -752,7 +766,7 @@ class Host{
   }
   round(){return this.G.data[this.G.ri]}
   q(){const r=this.round();return r&&r.qs[this.G.qi]||{}}
-  secs(q){const g=this.G,base={mc:20,num:35,order:45,pin:35,draw:80,bluff:80}[q.type]+(q.media&&q.media.audio?12:0)+(q.media&&q.media.fx==='blur'?6:0)+((q.body||'').length>150?8:0);return Math.round(base*g.settings.pace)}
+  secs(q){const g=this.G,base={mc:20,num:35,order:45,pin:35,draw:80,bluff:80}[q.type]+(q.media&&q.media.audio?12:0)+(q.media&&q.media.fx==='blur'?6:0);return Math.round(base*g.settings.pace)}
   nextQ(){
     const g=this.G,r=this.round();g.qi++;g.ans={};g.res=null;g.opts=null;g.word='';g.strokes=[];g.guesses=[];g.hint=0;
     if(g.qi>=r.qs.length){if(g.ri>=g.plan.length-1)return this.finish();return this.enter('board',g.settings.auto?14:0)}
@@ -774,7 +788,7 @@ class Host{
     for(const id in g.ans)add(cap(g.ans[id].v),id);
     for(const d of q.decoys){if(m.length>=Math.max(4,Math.min(6,1+Object.keys(g.ans).length)))break;add(d,null)}
     g.opts=shuffle(m);g.fakes=g.ans;g.ans={};
-    this.enter('vote',Math.round(30*g.settings.pace));
+    this.enter('vote',Math.round(24*g.settings.pace)+readTime3(g.opts.map(o=>o.t),g.settings));
   }
   /* messages from players */
   msg(id,m){
@@ -1010,7 +1024,7 @@ function show(v){
     if(H&&v.pre)new Image().src=v.pre;
     wake();sounds();
   }else{const f=UPDATE[v.phase];f&&f()}
-  if(v.paused)player.pause();else if(!fresh&&v.phase==='ask'&&v.q?.media&&v.q.media.audio&&player.paused&&!player.ended)music(v.q.media.audio);
+  if(v.paused)player.pause();else if(!fresh&&v.phase==='ask'&&v.q?.media&&v.q.media.audio&&player.paused&&!player.ended&&!holdMusic3())music(v.q.media.audio);
 }
 function sounds(){
   const q=V.q||{};
@@ -1028,7 +1042,7 @@ function drawBar(){
 function drawCtl(){
   const inGame=!['lobby','final'].includes(V.phase);
   let h='';
-  if(H&&inGame){const nx={intro:'Start round',reveal:'Next',board:'Next round',ask:'Skip',vote:'Skip',pick:'Skip'}[V.phase];
+  if(H&&inGame){const nx={intro:'Start round',reveal:'Next',board:H.G.settings.gameMode==='tourney'?'Carry on':'Next round',ask:'Skip',vote:'Skip',pick:'Skip'}[V.phase];
     h='<div class="hostctl">'+(V.endsIn||V.paused?'<button class="btn slim ghost" data-a="pause">'+(V.paused?'Resume':'Pause')+'</button>':'')+(nx?'<button class="btn slim'+(['ask','vote','pick'].includes(V.phase)?' ghost':'')+'" data-a="next">'+nx+'</button>':'')+'<button class="btn slim ghost" data-a="end">End</button></div>'}
   if(V.me&&V.phase!=='lobby')h+='<div class="react">'+REACT.map(e=>'<button data-a="react" data-e="'+e+'" aria-label="React '+e+'">'+e+'</button>').join('')+'</div>';
   if(ctl.dataset.h!==h){ctl.dataset.h=h;ctl.innerHTML=h}

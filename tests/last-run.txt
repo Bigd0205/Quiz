@@ -1,15 +1,40 @@
 PASS live requests produce different new questions on successive rounds
-PASS real top10 generator consumes live-data fixture
-PASS real higher generator consumes live-data fixture
-PASS real world generator consumes live-data fixture
-PASS real map generator consumes live-data fixture
+PASS Hollywood discovery rejects foreign, local-language, unverified and television titles, including studio-distributed foreign films
+PASS Film category requests Hollywood sources only
+PASS No international or offline film fallback when Hollywood sources fail
+PASS top10 still works with every outside service down
+PASS higher still works with every outside service down
+PASS world still works with every outside service down
+PASS map still works with every outside service down
+PASS impostor3 still works with every outside service down
+PASS real3 still works with every outside service down
+PASS tourist3 still works with every outside service down
+PASS auction3 still works with every outside service down
+PASS emoji still works with every outside service down
+PASS connection still works with every outside service down
+PASS typed country answers accept short names and small slips, never the wrong country
+PASS emoji and connection rounds never run dry over 60 quiz nights
+PASS an old question waits for the rest of the pool before it returns
 PASS no text substitutes for picture or music rounds
 PASS media URLs retained without downloading music
 PASS failed live source gives no offline questions
-PASS Everything after Survival completes all 23 solo rounds
+PASS Everything after Survival completes all 37 solo rounds
 PASS source failure stops at selected round and Retry loads that same round
 PASS explicit Skip moves to the next selected round
-PASS Everything after Specialist completes all 26 multiplayer rounds
+PASS Everything after Specialist completes all 44 multiplayer rounds
 PASS memory preview and answer privacy
 PASS existing tactical card and score logic preserved
+PASS fresh country impostor generator
+PASS fresh country real generator
+PASS fresh country tourist generator
+PASS new generic prompts deduplicate by option set or full clues, not repeated question wording
+PASS twelve distinct procedural sound effect recipes yield valid samples
+PASS duel hides question, restricts submissions, and scores only fastest correct player
+PASS heist transfers points without creating additional points
+PASS auction accepts highest bid, counts unique correct answers and pays stake
+PASS certain confidence awards +500 or deducts 300
+PASS hidden bomb timer triggers and deducts points from holder
+PASS progressive clue privacy and scheduled disclosure
+PASS 100% final wager doubles or loses only the selected stake
+PASS round voting reorders the selected plan without dropping any rounds or moving the finale
 ALL ENGINE TESTS PASSED
