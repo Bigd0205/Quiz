@@ -87,7 +87,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--gold);margin:0}
 .float{position:fixed;bottom:70px;z-index:12;pointer-events:none;text-align:center;animation:fl 2.6s ease-out forwards}.float b{display:block;font-size:2.4rem}.float span{font-size:.8rem;background:var(--deep);padding:2px 8px;border-radius:8px}@keyframes fl{to{transform:translateY(-55vh);opacity:0}}
 @media(min-width:760px){.two{grid-template-columns:1fr 1fr}.ask .opts:not(.list){grid-template-columns:1fr 1fr}.map svg{aspect-ratio:360/150}}
 @media(min-width:1000px){.screen #app:not(.home){max-width:1180px}.screen .q{font-size:clamp(2rem,3.4vw,3.2rem)}.screen blockquote{font-size:1.6rem}.screen .opt{font-size:1.5rem;min-height:78px}.screen .opt>b{min-width:54px;height:54px}.screen .mat.s{width:46px;height:46px}.screen .mat.s i{font-size:.95rem}.screen #bar{max-width:1180px}.screen .pic img{max-height:33vh}.screen #app{gap:14px}.screen .note{font-size:1.25rem}.screen .res li,.screen .table li{font-size:1.25rem}.screen .t-draw .board{max-width:78vh}}
-@media(max-width:460px){.ticket{flex-direction:column;align-items:stretch}.qr{width:180px;margin:auto}}
+@media(max-width:640px){.ticket{flex-direction:column;align-items:stretch}.qr{width:180px;margin:auto}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation-duration:.01ms!important;transition:none!important}.tune i,.spin{animation:none!important}}
 .right .mat path{stroke:#0B211B;stroke-width:4}
 @media(max-height:720px){.ask:not(.reveal)~#ctl .react{display:none}}
@@ -2814,6 +2814,217 @@ async function makeRound(type,n,ctx){
   return{type,title,blurb:R.b,icon:R.i,qs,warn,at:Date.now()};
 }
 
+/* ---------- news, celebrity and film rounds ---------- */
+POOLS.film.t.push('The Godfather','Star Wars (film)','The Empire Strikes Back','Alien (film)','Rocky','Ghost (1990 film)','Pretty Woman','Speed (1994 film)','Men in Black (1997 film)','Notting Hill (film)','Bridget Jones\'s Diary (film)','Billy Elliot','The Dark Knight','Skyfall','Casino Royale (2006 film)','Goldfinger (film)','Pirates of the Caribbean: The Curse of the Black Pearl','Harry Potter and the Philosopher\'s Stone (film)','The Shawshank Redemption','Saving Private Ryan','The Truman Show','Cast Away','Catch Me If You Can','La La Land','The Greatest Showman','Bohemian Rhapsody (film)','Barbie (film)','Oppenheimer (film)','Wicked (2024 film)','Mean Girls','School of Rock','The Devil Wears Prada (film)','Slumdog Millionaire','The King\'s Speech','Gregory\'s Girl','Local Hero','The Wicker Man','Highlander (film)','Ratatouille (film)','Up (2009 film)','Monsters, Inc.','The Incredibles','Coco (2017 film)','Moana (2016 film)','Beetlejuice','Edward Scissorhands','Gremlins','The Goonies','Indiana Jones and the Last Crusade','Terminator 2: Judgment Day','Black Panther (film)','Guardians of the Galaxy (film)','Hot Fuzz','Shaun of the Dead','Wallace & Gromit: The Curse of the Were-Rabbit');
+['The Godfather','Alien (film)','Shaun of the Dead','The Wicker Man','The Shawshank Redemption','Saving Private Ryan','Terminator 2: Judgment Day','Oppenheimer (film)','Pretty Woman','Highlander (film)','Slumdog Millionaire','Hot Fuzz'].forEach(t=>FAMILY_SKIP.add(t));
+const CELEBS=['Harry Styles','Dua Lipa','Taylor Swift','Adele','Ed Sheeran','Rihanna','Beyoncé','Lady Gaga','Billie Eilish','Ariana Grande','Sabrina Carpenter','Olivia Rodrigo','Justin Bieber','Selena Gomez','Miley Cyrus','Katy Perry','Robbie Williams','Kylie Minogue','Lewis Capaldi','Cheryl (singer)','Rod Stewart','Lulu (singer)','Zendaya','Timothée Chalamet','Tom Holland','Margot Robbie','Ryan Gosling','Ryan Reynolds','Blake Lively','Brad Pitt','Angelina Jolie','Jennifer Aniston','George Clooney','Leonardo DiCaprio','Tom Cruise','Tom Hardy','Idris Elba','Hugh Grant','Olivia Colman','Ncuti Gatwa','David Tennant','James McAvoy','Ewan McGregor','Kate Winslet','Emma Watson','Daniel Radcliffe','Daniel Craig','Florence Pugh','Pedro Pascal','Dwayne Johnson','Holly Willoughby','Alison Hammond','Graham Norton','Claudia Winkleman','Tess Daly','Lorraine Kelly','Susanna Reid','Rylan Clark','Stacey Solomon','Amanda Holden','Simon Cowell','Gordon Ramsay','Jeremy Clarkson','Dermot O\'Leary','Vernon Kay','Paddy McGuinness','Michael McIntyre','Kevin Bridges','Jimmy Carr','Alan Carr','David Beckham','Victoria Beckham','Kim Kardashian','Kylie Jenner','Paris Hilton','Oprah Winfrey','Ellen DeGeneres','Jennifer Lopez','Britney Spears','Gemma Collins'];
+const STAGE=[['Elton John','Reginald Dwight','m'],['Lady Gaga','Stefani Germanotta','f'],['Bruno Mars','Peter Hernandez','m'],['Lana Del Rey','Elizabeth Grant','f'],['Katy Perry','Katheryn Hudson','f'],['Nicolas Cage','Nicolas Coppola','m'],['Whoopi Goldberg','Caryn Johnson','f'],['Michael Caine','Maurice Micklewhite','m'],['David Bowie','David Jones','m'],['Freddie Mercury','Farrokh Bulsara','m'],['Vin Diesel','Mark Sinclair','m'],['Sting','Gordon Sumner','m'],['Bono','Paul Hewson','m'],['P!nk','Alecia Moore','f'],['Jamie Foxx','Eric Bishop','m'],['Lulu','Marie Lawrie','f'],['Ben Kingsley','Krishna Bhanji','m'],['Marilyn Monroe','Norma Jeane Mortenson','f'],['John Wayne','Marion Morrison','m'],['Cary Grant','Archibald Leach','m'],['Snoop Dogg','Calvin Broadus','m'],['Jay-Z','Shawn Carter','m'],['The Weeknd','Abel Tesfaye','m'],['Lorde','Ella Yelich-O\'Connor','f'],['Cilla Black','Priscilla White','f'],['Cliff Richard','Harry Webb','m'],['David Tennant','David McDonald','m'],['Olivia Colman','Sarah Colman','f'],['Tina Turner','Anna Mae Bullock','f'],['Stormzy','Michael Owuo','m'],['Ringo Starr','Richard Starkey','m'],['Judy Garland','Frances Gumm','f']];
+/* stories about crime, courts, illness or private lives are left out, so nobody's name is ever offered as a wrong answer to one */
+const TOUCHY=/\b(accus|alleg|arrest|convict|charge[ds]?\b|corrupt|sued|sues|suing|guilty|trial|jail|court|lawsuit|polic|fraud|assault|harass|racis|drug|illness|dementia|diagnos|hospital|surgery|stroke|funeral|tribute|mourn|obituar|grief|miscarr|suffer|rehab|addict|divorc|affair|split|scandal|weight|ozempic|stalk|threat|war\b|missile|drone|strike[sd]?\b|refugee|hostag|impeach|resign|militar|gaza|ukrain|extremis|blockade|separatist|doping|kidney|organ\b|donat|menopaus|disease|disorder|health|mental|feud|estrang|vow|baby|pregnan|dig at|fresh dig|slam|naked|topless|sex|ex-|exes|pension|grave|tragic|heartbr|battle|struggl)/i;
+const softOK=t=>!GRIM.test(t)&&!TOUCHY.test(t);
+const MONTHS='January February March April May June July August September October November December'.split(' ');
+const dayName=d=>d.getUTCDate()+' '+MONTHS[d.getUTCMonth()];
+let rssCache={};
+async function feed(url){
+  if(rssCache[url]&&Date.now()-rssCache[url].at<20*60000)return rssCache[url].l;
+  const d=await getJSON('https://api.rss2json.com/v1/api.json?rss_url='+encodeURIComponent(url),12000);
+  const box=document.createElement('textarea'),txt=h=>{box.innerHTML=String(h||'').replace(/<[^>]*>/g,' ');return box.value.replace(/\s+/g,' ').trim()};
+  const l=(d.items||[]).map(i=>({t:txt(i.title),d:txt(i.description).replace(/\s*(Continue reading.*|• More.*)$/,'').slice(0,400),u:i.link,at:Date.parse(String(i.pubDate).replace(' ','T')+'Z')})).filter(i=>i.t&&Date.now()-i.at<14*864e5);
+  rssCache[url]={at:Date.now(),l};return l;
+}
+const feeds=async urls=>(await Promise.allSettled(urls.map(feed))).flatMap(r=>r.status==='fulfilled'?r.value:[]);
+const isPerson=p=>p&&/\bborn \d{4}|\(born/.test(p.description||'')&&!/disambiguation/.test(p.description);
+const JOBS=[['pol',/politician|president|prime minister|senator|diplomat|minister|monarch|king|queen|royal|leader|governor|MP\b/i],['sport',/football|player|athlete|cricketer|golfer|skater|driver|boxer|swimmer|cyclist|coach|manager|runner|darts|snooker/i],['music',/singer|rapper|musician|songwriter|DJ\b/i],['act',/actor|actress|film|comedian/i],['tv',/presenter|broadcaster|television|media personality|chef|journalist/i]];
+const jobOf=p=>{const d=(p&&p.description)||'';const j=JOBS.find(x=>x[1].test(d));return j?j[0]:'other'};
+/* finds people named in a headline by checking each capitalised name against Wikipedia */
+const NAMEISH=/(?<![\p{L}.])\p{Lu}[\p{L}'’\-]+(?: (?:(?:de|van|von|da|di|al|bin|Mc|Mac) )?\p{Lu}[\p{L}'’\-]+){1,2}/gu;
+function namesIn(t){const out=new Set();for(const m of t.matchAll(NAMEISH)){const w=m[0].replace(/['’]s$/,'').split(' ');out.add(w.join(' '));if(w.length===3){out.add(w.slice(1).join(' '));out.add(w.slice(0,2).join(' '))}}return[...out]}
+async function headlineQs(items,n,pool,label){
+  const good=fresh(items.filter(i=>softOK(i.t+' '+i.d)&&i.t.length>25&&!/^(watch|quiz|listen|live|how|why|what|review)\b|\b(quiz|best|worst|in pictures|as it happened|favourites?|review|obituary)\b|\|/i.test(i.t)),i=>'hl:'+i.u).slice(0,24);
+  const map=good.map(i=>({i,names:namesIn(i.t+'. '+i.d),top:namesIn(i.t)}));
+  const all=[...new Set([...map.flatMap(x=>x.names),...pool])].slice(0,160);
+  const info=await wiki(all,['description']);
+  const people=[...new Set(all.filter(t=>isPerson(info[t])).map(t=>info[t].title))];const by={};all.forEach(t=>{if(info[t])by[info[t].title]=info[t]});
+  const out=[],used=new Set();
+  for(const {i,names,top} of map){
+    if(out.length>=n)break;
+    const who=names.filter(t=>isPerson(info[t])).map(t=>info[t].title),a=top.filter(t=>isPerson(info[t])).map(t=>info[t].title).find(t=>!used.has(t));if(!a)continue;
+    const hide=t=>redact(t,noBr(a));let body=hide(i.t.replace(/\.$/,''))+'.';
+    if(!body.includes('_____')||body.replace(/_|\W/g,'').length<30)body+=' '+hide(sentences(i.d)[0]||'');
+    if(!body.includes('_____'))continue;
+    const j=jobOf(by[a]),inStory=new Set(who);
+    const w=shuffle(people.filter(p=>p!==a&&!inStory.has(p)&&jobOf(by[p])===j)).concat(shuffle(people.filter(p=>p!==a&&!inStory.has(p))));
+    if(w.length<3)continue;used.add(a);
+    out.push(mc(label+', '+dayName(new Date(i.at))+'. Who is missing?',noBr(a),w.map(noBr),{body,key:'hl:'+i.u,src:{name:/bbc/.test(i.u)?'BBC News':/guardian/.test(i.u)?'The Guardian':new URL(i.u).hostname.replace('www.',''),url:i.u}}));
+  }
+  return out;
+}
+const PUBLIC=['Emmanuel Macron','Narendra Modi','Giorgia Meloni','Mark Carney','Anthony Albanese','Friedrich Merz','Pedro Sánchez','Cyril Ramaphosa','Ursula von der Leyen','António Guterres','Viktor Axelsen','Carolina Marín','Mondo Duplantis','Carlos Alcaraz','Aryna Sabalenka','Max Verstappen','Lando Norris','Rory McIlroy','Simone Biles','Luke Littler','Keely Hodgkinson','Josh Kerr'];
+const unwiki=s=>s.replace(/\[https?:[^\]]*\]/g,'').replace(/\{\{(?:cvt|convert)\|([\d.,]+)\|(\w+)[^}]*\}\}/g,'$1 $2').replace(/\{\{ill\|([^|}]+)[^}]*\}\}/g,'$1').replace(/\{\{[^{}]*\}\}/g,'').replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g,'$1').replace(/'{2,}/g,'').replace(/<[^>]*>/g,'').replace(/^[*\s]+/,'').replace(/\s+/g,' ').replace(/ ([.,])/g,'$1').trim();
+async function newsLog(){
+  const T={};for(let i=0;i<14;i++){const d=new Date(Date.now()-i*864e5);T['Portal:Current events/'+d.getUTCFullYear()+' '+MONTHS[d.getUTCMonth()]+' '+d.getUTCDate()]=d}
+  const {pages}=await wikiRun({prop:'revisions',rvprop:'content',rvslots:'main',titles:Object.keys(T).join('|')});
+  const out=[];
+  for(const p of Object.values(pages)){let sec='';const day=T[p.title],c=p.revisions&&p.revisions[0].slots.main.content||'';
+    for(const l of c.split('\n')){const h=l.match(/^'''(.+?)'''/);if(h){sec=h[1];continue}
+      if(!/^\*/.test(l)||!/\[http/.test(l)||/Armed|Disaster|Law|Health/i.test(sec))continue;
+      const text=unwiki(l),body=sentences(text)[0]||'';if(body.length<45||body.length>270||!softOK(text))continue;
+      const links=[...l.replace(/\[https?:[^\]]*\]/g,'').matchAll(/\[\[([^\]|#]+)(?:\|([^\]]*))?\]\]/g)].map(m=>[m[1].trim(),(m[2]||m[1]).trim()]).filter(m=>body.includes(m[1]));
+      out.push({sec,day,body,links,title:p.title})}}
+  return out;
+}
+async function genNews(n,ctx){
+  const log=await newsLog().catch(()=>[]);
+  const rss=feeds(['https://feeds.bbci.co.uk/news/uk/rss.xml','https://feeds.bbci.co.uk/news/scotland/rss.xml','https://feeds.bbci.co.uk/news/world/rss.xml','https://feeds.bbci.co.uk/sport/rss.xml','https://www.theguardian.com/uk/rss']).then(l=>headlineQs(l,Math.ceil(n/2),[...PUBLIC,'Keir Starmer','John Swinney','Donald Trump','Lionel Messi'],'In the headlines')).catch(e=>[]);
+  const names=[...new Set(log.flatMap(s=>s.links.map(l=>l[0])))].filter(t=>/ /.test(t)).slice(0,200);
+  const info=await wiki(names,['description']).catch(()=>({}));
+  const extra=await wiki(PUBLIC,['description']).catch(()=>({}));Object.assign(info,extra);
+  const folk=[...new Set([...names,...PUBLIC])].filter(t=>isPerson(info[t])),out=[],used=new Set();
+  for(const s of fresh(log,s=>'nw:'+s.body.slice(0,50))){
+    if(out.length>=n)break;let q=null;const x={key:'nw:'+s.body.slice(0,50),src:{name:'Wikipedia: '+s.title,url:wlink(s.title)}};
+    const p=s.links.filter(l=>folk.includes(l[0])&&!used.has(l[0]))[0],when='In the news, '+dayName(s.day)+'. ';
+    const j=p?jobOf(info[p[0]]):'',o=p?folk.filter(f=>jobOf(info[f])===j&&!s.links.some(l=>l[0]===f)&&!s.body.includes(noBr(f))):[];
+    if(p&&o.length>2){
+      q=mc(when+'Who is missing?',noBr(p[0]),shuffle(o).map(noBr),{...x,body:redact(s.body,noBr(p[0]))});used.add(p[0])}
+    else{const c=LANDS.filter(l=>new RegExp('\\b'+reEsc(l.n)+'\\b').test(s.body)&&!/^(United States)$/.test(l.n))[0];
+      if(c&&!used.has(c.id)){used.add(c.id);const st=c.n.split(' ').length>1?reEsc(c.n):reEsc(c.n.slice(0,Math.max(4,c.n.length-3)))+'\\p{L}*';
+        const near=LANDS.filter(l=>l!==c&&l.reg===c.reg&&!s.body.includes(l.n));
+        q=mc(when+'Which country is missing?',c.n,shuffle(near.filter(l=>l.sub===c.sub)).concat(shuffle(near)).map(l=>l.n),{...x,body:s.body.replace(new RegExp('(?<!\\p{L})'+st,'gu'),'_____')})}}
+    if(q&&q.opts.length===4&&q.body.includes('_____')&&q.body.replace(/_____/g,'').length>40)out.push(q);
+  }
+  const h=await rss,mix=[];while(mix.length<n&&(h.length||out.length)){if(h.length)mix.push(h.shift());if(out.length&&mix.length<n)mix.push(out.shift())}
+  return mix;
+}
+const bornIn=p=>{const m=((p&&p.description)||'').match(/born (\d{4})/);return m?+m[1]:0};
+async function genCeleb(n,ctx){
+  const urls=['https://feeds.bbci.co.uk/news/entertainment_and_arts/rss.xml','https://www.theguardian.com/lifeandstyle/celebrity/rss','https://www.theguardian.com/music/rss','https://www.theguardian.com/tv-and-radio/rss','https://metro.co.uk/entertainment/showbiz/feed/','https://www.dailyrecord.co.uk/entertainment/celebrity/?service=rss'];
+  const [heads,info]=await Promise.all([feeds(urls).then(l=>headlineQs(l,Math.ceil(n*.6),shuffle(CELEBS).slice(0,40),'Celebrity news')).catch(()=>[]),
+    wiki(shuffle(CELEBS).slice(0,40),['description','pageviews','pageimages']).catch(()=>({}))]);
+  const c=Object.keys(info).filter(t=>bornIn(info[t])),out=[...heads],same=(t,k)=>shuffle(c.filter(x=>x!==t&&jobOf(info[x])===jobOf(info[t]))).concat(shuffle(c.filter(x=>x!==t))).slice(0,k);
+  const views=t=>Object.entries(info[t].pageviews||{}).sort().slice(-14).reduce((a,b)=>a+(b[1]||0),0);
+  const make=[
+    ()=>{const four=shuffle(c).slice(0,4).sort((a,b)=>views(b)-views(a));if(four.length<4||!views(four[3])||views(four[0])<views(four[1])*1.15)return null;
+      return mc('Who has been looked up most on Wikipedia in the last two weeks?',noBr(four[0]),four.slice(1).map(noBr),{note:four.map(t=>noBr(t)+': '+views(t).toLocaleString('en-GB')).join('. ')+' views.',key:'cv:'+four.join(),src:{name:'Wikipedia page views',url:'https://pageviews.wmcloud.org'}})},
+    ()=>{const s=fresh(STAGE,s=>'st:'+s[0])[0];return mc('Which star was born '+s[1]+'?',s[0],shuffle(STAGE.filter(x=>x!==s&&x[2]===s[2])).map(x=>x[0]),{key:'st:'+s[0]})},
+    ()=>{const four=shuffle(c).slice(0,4).sort((a,b)=>bornIn(info[a])-bornIn(info[b]));if(four.length<4||bornIn(info[four[0]])===bornIn(info[four[1]]))return null;
+      return mc('Who is the oldest?',noBr(four[0]),four.slice(1).map(noBr),{note:four.map(t=>noBr(t)+', '+bornIn(info[t])).join('. ')+'.',key:'ol:'+four.join()})},
+    ()=>{const t=fresh(c.filter(t=>info[t].thumbnail),t=>'pic:'+t)[0];return t?mc('Who is this?',noBr(t),same(t,9).map(noBr),{media:{img:info[t].thumbnail.source,fx:'blur'},key:'pic:'+t,src:wsrc(info[t].title)}):null}
+  ];
+  const keys=new Set();for(let i=0,g=0;out.length<n&&g<60;g++){const q=make[i++%4]();if(q&&q.opts.length===4&&!keys.has(q.key)){keys.add(q.key);markSeen(q.key);out.push(q)}}
+  return shuffle(out);
+}
+const NM=/(?<!\p{L})\p{Lu}[\p{L}'’.\-]+(?: (?:\p{Lu}[\p{L}'’.\-]*|de|van|von|del|di))* \p{Lu}[\p{L}'’\-]+/gu;
+function castOf(p,title){
+  const tw=new Set(noBr(title).split(/\W+/));
+  for(const s of sentences(p.extract||'')){if(!/\b(stars?|starring|cast|appears?|supporting|portray)/i.test(s))continue;
+    const t=s.replace(/\b(?:directed|written|produced|created|composed|story|screenplay|based on|inspired)\b[^,.;]*? by [^,.;]+/gi,'').replace(/\s+as\s+(?:(?!\bwith\b|\balongside\b)[^,;.])+/g,'').replace(/,? (?:who|whose|which|where)\b[^.;]*/g,'').replace(/\bJr\./g,'Jr');
+    const m=[...t.matchAll(NM)].map(x=>x[0]).filter(x=>!x.split(' ').some(w=>tw.has(w)&&w.length>3)&&!/Film|Award|Theat|Studio|Pictures|Entertainment|Animation|Disney|American|British|Universal|Warner|Century/.test(x));
+    if(m.length>=2)return m.slice(0,3)}
+  return null;
+}
+async function genMovie(n,ctx){
+  const pool=poolOf('film',ctx),cand=fresh(pool,t=>'mv:'+t).slice(0,20);
+  const d=await wiki(cand,['extracts','description']);
+  const dir=t=>{const m=((d[t]&&d[t].description)||'').match(/film (?:directed )?by (.+)$/i);return m?m[1]:null},dirs=[...new Set(cand.map(dir).filter(Boolean))];
+  const emo=fresh(EMOJI.film,e=>'em:'+e[1]);const out=[];let i=rnd(5);
+  for(const t of cand){
+    if(out.length>=n)break;const p=d[t];if(!p)continue;const x={key:'mv:'+t,src:wsrc(p.title)},name=noBr(t);
+    for(let k=0;k<5;k++){let q=null;const kind=(i+k)%5;
+      if(kind===0&&dir(t)&&dirs.length>3)q=mc('Who directed '+name+'?',dir(t),shuffle(dirs.filter(y=>y!==dir(t)&&!y.split(' ').some(w=>w.length>4&&dir(t).includes(w)))),x);
+      if(kind===1){const c=castOf(p,t);if(c)q=mc('Which film stars '+(c.length>2?c[0]+', '+c[1]+' and '+c[2]:c.join(' and '))+'?',name,others(pool,t),x)}
+      if(kind===2){const y=((p.description||'').match(/^(\d{4}) /)||[])[1];if(y){const o=yearOpts(+y);q={type:'mc',text:'In which year did '+name+' come out?',opts:o.map(String),c:o.indexOf(+y),...x}}}
+      if(kind===3&&emo.length){const e=emo.shift();q=mc('Which film is this?',e[1],shuffle(EMOJI.film).map(y=>y[1]),{media:{emoji:e[0]},key:'em:'+e[1]})}
+      if(kind===4){const c=clue(p,t,true);if(c)q=mc('Which film is this?',name,others(pool,t),{...x,body:c})}
+      if(q&&q.opts.length===4){out.push(q);i=kind+1;break}}
+  }
+  return out;
+}
+const NEWR={news:{t:'Current affairs',i:'📰',b:'Stories from the last two weeks, with a name or a country missing.',g:genNews,s:'the news services'},
+ celeb:{t:'Celebrity Juice',i:'💅',b:'Showbiz headlines, real names, ages and who everyone is looking up.',g:genCeleb,s:'the celebrity news services'},
+ movie:{t:'Movie round',i:'🎬',b:'Directors, casts, release years, emoji and plots.',g:genMovie,s:'Wikipedia'}};
+{const old={...ROUNDS};for(const k in old)delete ROUNDS[k];for(const k in old){ROUNDS[k]=old[k];if(k==='picture')Object.assign(ROUNDS,NEWR)}}
+
+/* ---------- backup route: when two devices cannot link directly, encrypted messages go through a public relay ---------- */
+const RELAYS=()=>window.__RELAYS||['wss://broker.hivemq.com:8884/mqtt','wss://broker.emqx.io:8084/mqtt'];
+const te=new TextEncoder(),td=new TextDecoder();
+class Mqtt{
+  constructor(url,topic,onmsg,onstate){Object.assign(this,{url,topic,onmsg,onstate,dead:false,up:false,tries:0});this.open()}
+  open(){
+    if(this.dead)return;let w;const again=()=>{if(w!==this.w)return;this.w=null;clearInterval(this.hb);clearTimeout(this.to);if(this.up){this.up=false;this.onstate()}if(!this.dead)setTimeout(()=>this.open(),Math.min(15000,1000*2**this.tries++))};
+    try{w=this.w=new WebSocket(this.url,'mqtt')}catch(e){this.w=w=null;return}
+    w.binaryType='arraybuffer';let buf=new Uint8Array(0);
+    this.to=setTimeout(()=>{if(!this.up)try{w.close()}catch(e){}},9000);
+    w.onopen=()=>this.pkt(0x10,[...this.str('MQTT'),4,2,0,40,...this.str('fm'+Math.random().toString(36).slice(2,14))]);
+    w.onclose=again;w.onerror=()=>{try{w.close()}catch(e){}};
+    w.onmessage=e=>{
+      const n=new Uint8Array(e.data),b=new Uint8Array(buf.length+n.length);b.set(buf);b.set(n,buf.length);buf=b;this.heard=Date.now();
+      for(;;){
+        let len=0,mul=1,i=1,x;do{if(i>=buf.length)return;x=buf[i++];len+=(x&127)*mul;mul*=128}while(x&128);
+        if(buf.length<i+len)return;const type=buf[0]>>4,body=buf.slice(i,i+len);buf=buf.slice(i+len);
+        if(type===2){if(body[1]!==0){w.close();return}this.pkt(0x82,[0,1,...this.str(this.topic),0])}
+        else if(type===9){this.up=true;this.tries=0;this.heard=Date.now();this.hb=setInterval(()=>{if(Date.now()-this.heard>45000){w.close();return}this.pkt(0xC0,[])},15000);this.onstate()}
+        else if(type===3){const tl=body[0]*256+body[1];this.onmsg(body.slice(2+tl))}
+      }};
+  }
+  str(s){const b=te.encode(s);return[b.length>>8,b.length&255,...b]}
+  pkt(h,body){let n=body.length;const l=[];do{let x=n%128;n=Math.floor(n/128);l.push(n?x|128:x)}while(n);const o=new Uint8Array(1+l.length+body.length);o[0]=h;o.set(l,1);o.set(body,1+l.length);if(this.w&&this.w.readyState===1)this.w.send(o)}
+  pub(topic,data){const t=this.str(topic),b=new Uint8Array(t.length+data.length);b.set(t);b.set(data,t.length);this.pkt(0x30,b)}
+  close(){this.dead=true;clearInterval(this.hb);clearTimeout(this.to);const w=this.w;this.w=null;this.up=false;try{w&&w.close()}catch(e){}}
+}
+/* the room code makes the channel name and the key, so the code itself is never sent */
+async function relayKeys(code){
+  const base=await crypto.subtle.importKey('raw',te.encode('full-marks/'+code),'PBKDF2',false,['deriveBits']);
+  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode('full-marks-quiz-room'),iterations:150000},base,512));
+  return{topic:'fullmarksquiz/'+[...bits.slice(32,48)].map(x=>x.toString(16).padStart(2,'0')).join(''),key:await crypto.subtle.importKey('raw',bits.slice(0,32),'AES-GCM',false,['encrypt','decrypt'])};
+}
+const canRelay=()=>!!(window.WebSocket&&window.crypto&&crypto.subtle);
+class Wire{ /* one link over one relay server, with sealing, ordering and splitting of long messages */
+  constructor(key){this.key=key;this.out=Promise.resolve();this.in=Promise.resolve();this.parts={}}
+  send(mq,topic,from,obj){
+    const s=JSON.stringify(obj),id=Math.random().toString(36).slice(2,8),n=Math.ceil(s.length/20000);
+    this.out=this.out.then(async()=>{for(let i=0;i<n;i++){const iv=crypto.getRandomValues(new Uint8Array(12));
+      const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},this.key,te.encode(JSON.stringify([from,id,i,n,s.slice(i*20000,(i+1)*20000)]))));
+      const o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);mq.pub(topic,o)}}).catch(e=>console.warn('relay send',e));
+  }
+  read(b,cb){
+    this.in=this.in.then(async()=>{
+      let from,id,i,n,s;try{[from,id,i,n,s]=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},this.key,b.slice(12))))}catch(e){return}
+      if(n===1)return cb(from,JSON.parse(s));
+      const k=from+id,p=this.parts[k]||(this.parts[k]=[]);if(!(n<400&&i<n))return;p[i]=s;
+      if(p.filter(x=>x!==undefined).length===n){delete this.parts[k];cb(from,JSON.parse(p.join('')))}
+    }).catch(e=>console.error(e));
+  }
+}
+class RelayHost{
+  constructor(code,accept,onstate){this.mqs=[];this.links={};this.dead=false;
+    if(canRelay())relayKeys(code).then(({topic,key})=>{if(this.dead)return;
+      RELAYS().forEach((url,r)=>{const wire=new Wire(key);const mq=new Mqtt(url,topic+'/h',b=>wire.read(b,(from,m)=>{
+        const id=r+':'+from;let c=this.links[id];
+        if(!c||!c.open){if(m.t==='_bye')return;
+          c=this.links[id]={open:true,h:{},on(e,f){this.h[e]=f},send(o){if(this.open)wire.send(mq,topic+'/'+from,'h',o)},close:()=>{if(!c.open)return;c.send({t:'_bye'});c.open=false;delete this.links[id];c.h.close&&c.h.close()}};
+          accept(c);c.send({t:'_ok'});if(m.t==='_hi')return}
+        if(m.t==='_hi')return c.send({t:'_ok'});
+        if(m.t==='_bye'){c.open=false;delete this.links[id];return c.h.close&&c.h.close()}
+        c.h.data&&c.h.data(m)}),onstate);this.mqs.push(mq)})}).catch(e=>console.warn(e))}
+  get up(){return this.mqs.some(m=>m.up)}
+  close(){this.dead=true;setTimeout(()=>this.mqs.forEach(m=>m.close()),500)}
+}
+class RelayClient{ /* tries every relay server, keeps the first the host answers on */
+  constructor(code,on){this.mqs=[];this.open=false;this.dead=false;const me=Math.random().toString(36).slice(2,12);
+    if(canRelay())relayKeys(code).then(({topic,key})=>{if(this.dead)return;
+      const t0=Date.now();RELAYS().forEach((url,r)=>{const wire=new Wire(key),mq=new Mqtt(url,topic+'/'+me,b=>wire.read(b,(from,m)=>{
+          if(from!=='h'||this.dead)return;
+          if(m.t==='_ok'){if(!this.open){this.open=true;this.use={wire,mq};this.mqs.filter(x=>x!==mq).forEach(x=>x.close());clearInterval(this.knock);on.open()}else if(this.use.mq===mq&&Date.now()-this.at>3000)on.open();this.at=Date.now();return}
+          if(!this.use||this.use.mq!==mq)return;
+          if(m.t==='_bye'){this.open=false;return on.close()}
+          on.data(m)}),()=>{hi()});
+        const hi=()=>{if(mq.up&&!this.open&&Date.now()-t0>=r*4500)wire.send(mq,topic+'/h',me,{t:'_hi'})};
+        this.mqs.push(mq);(this.his=this.his||[]).push(hi)});
+      this.knock=setInterval(()=>this.his.forEach(f=>f()),1500);this.topic=topic+'/h';this.me=me}).catch(e=>console.warn(e))}
+  send(o){if(this.open)this.use.wire.send(this.use.mq,this.topic,this.me,o)}
+  close(){if(this.dead)return;if(this.open)this.send({t:'_bye'});this.open=false;this.dead=true;clearInterval(this.knock);setTimeout(()=>this.mqs.forEach(m=>m.close()),500)}
+}
+
 /* ---------- host: owns the whole game ---------- */
 const PREFIX='fullmarks-quiz-1-', LETTERS='ABCDEFGHJKMNPQRSTUVWXYZ';
 const COLOURS=['#F4B63F','#E4572E','#5AA9E6','#B388EB','#7BC96F','#F28DB2','#3DCCC7','#C9A27A','#FF8C42','#9AD1D4','#D4E157','#A1887F'];
@@ -2831,7 +3042,7 @@ class Host{
       if(['loading','intro'].includes(g.phase)){this.G.ri--;}
       else if(['ask','vote','pick','reveal'].includes(g.phase)&&g.qi>=0){if(g.phase!=='reveal')g.qi--;}
     }
-    this.connect();
+    this.openRoutes();
     this.timer=setInterval(()=>this.tick(),200);
     this.sweeper=setInterval(()=>this.sweep(),3000);
     this.resume=resume?{...resume}:null;
@@ -2844,6 +3055,8 @@ class Host{
     if(!g.data[g.ri]){g.ri--;return this.nextRound()}
     return this.nextQ();
   }
+  openRoutes(){this.connect();if(this.relay)this.relay.close();this.relay=new RelayHost(this.G.code,c=>this.accept(c),()=>this.push())}
+  net(){return this.online||!!(this.relay&&this.relay.up)}
   connect(tries=0){
     const p=this.peer=new Peer(PREFIX+this.G.code,peerOpts());
     p.on('open',()=>{this.online=true;this.netErr='';this.push()});
@@ -2851,7 +3064,7 @@ class Host{
     p.on('disconnected',()=>{this.online=false;if(!p.destroyed)setTimeout(()=>{try{!p.destroyed&&p.reconnect()}catch(e){}},1500)});
     p.on('error',e=>{
       if(e.type==='unavailable-id'){p.destroy();
-        if(this.G.phase==='lobby'&&!Object.values(this.G.players).some(x=>x.id!=='host')&&!this.wasResumed){this.G.code=Array.from({length:4},()=>pick(LETTERS)).join('');this.connect()}
+        if(this.G.phase==='lobby'&&!Object.values(this.G.players).some(x=>x.id!=='host')&&!this.wasResumed){this.G.code=Array.from({length:4},()=>pick(LETTERS)).join('');this.openRoutes()}
         else if(tries<40)setTimeout(()=>this.connect(tries+1),3000);
       }else if(['network','server-error','socket-error','socket-closed'].includes(e.type)){this.netErr='Cannot reach the joining service. Check your internet connection.';this.push();
         if(p.destroyed||!p.open)setTimeout(()=>{if(!this.online&&this.peer===p){p.destroy();this.connect(tries+1)}},4000)}
@@ -2870,7 +3083,7 @@ class Host{
       this.join(id,m);return;
     }
     if(!c.pid)return;c.seen=Date.now();
-    if(m.t==='ping'){c.send({t:'pong'});const p=this.G.players[c.pid];if(p&&!p.on){p.on=true;this.push()}return}
+    if(m.t==='ping'){c.send({t:'pong'});const p=this.G.players[c.pid];if(p&&!p.on){p.on=true;this.push()}else if(p&&m.s!==this.vs)c.send({t:'v',v:this.view(c.pid)});return}
     this.msg(c.pid,m);
   }
   join(id,m){
@@ -2885,7 +3098,7 @@ class Host{
   sweep(){let ch=false;for(const id in this.links){const c=this.links[id];if(Date.now()-c.seen>14000&&this.G.players[id]&&this.G.players[id].on){this.G.players[id].on=false;ch=true}}if(ch){this.push();this.done()}}
   send(id,m){if(id==='host'||id==='screen')return onHostMsg(m);const l=this.links[id];if(l&&l.open)try{l.send(m)}catch(e){}}
   all(m,skip){for(const id in this.links)if(id!==skip)this.send(id,m);if(skip!=='host')onHostMsg(m)}
-  push(){for(const id in this.links)if(this.G.players[id])this.send(id,{t:'v',v:this.view(id)});onHostMsg({t:'v',v:this.view(this.me())});this.save()}
+  push(){this.vs=(this.vs||0)+1;for(const id in this.links)if(this.G.players[id])this.send(id,{t:'v',v:this.view(id)});onHostMsg({t:'v',v:this.view(this.me())});this.save()}
   me(){return this.G.players.host?'host':'screen'}
   save(){clearTimeout(this.sv);this.sv=setTimeout(()=>{try{const g={...this.G};sessionStorage.setItem('fullmarks-game',JSON.stringify({at:Date.now(),g}))}catch(e){}},150)}
 
@@ -3037,18 +3250,18 @@ class Host{
       a=top(p=>p.stats.n>2?1-p.stats.fast/p.stats.n:0,0);if(a)aw.push(['Quickest finger',a.name,'on four-answer questions']);
     }
     g.awards=aw;this.enter('final');
-    this.all({t:'gallery',l:g.drawings.slice(0,8)});
+    this.all({t:'gallery'});g.drawings.slice(0,8).forEach((d,i)=>this.all({t:'gal',i,d}));
   }
   lobby(){const g=this.G;g.phase='lobby';g.ri=-1;for(const p of Object.values(g.players))if(!p.on&&p.id!=='host')delete g.players[p.id];this.enter('lobby')}
-  end(){this.all({t:'bye'},'host');clearInterval(this.timer);clearInterval(this.sweeper);clearTimeout(this.sv);try{sessionStorage.removeItem('fullmarks-game')}catch(e){}setTimeout(()=>this.peer.destroy(),400)}
+  end(){this.all({t:'bye'},'host');clearInterval(this.timer);clearInterval(this.sweeper);clearTimeout(this.sv);try{sessionStorage.removeItem('fullmarks-game')}catch(e){}setTimeout(()=>{this.peer.destroy();this.relay.close()},600)}
 
   /* what one device is allowed to see */
   view(id){
     const g=this.G,s=g.settings,p=g.players[id],r=this.round(),q=this.q();
-    const v={k:g.k,phase:g.phase,code:g.code,mode:s.mode,me:p?id:null,screen:id==='screen',here:p?!!p.here:false,junior:p?!!p.junior:false,
+    const v={s:this.vs,k:g.k,phase:g.phase,code:g.code,mode:s.mode,me:p?id:null,screen:id==='screen',here:p?!!p.here:false,junior:p?!!p.junior:false,
       players:Object.values(g.players).map(x=>({id:x.id,name:x.name,col:x.col,score:x.score,on:x.on,jr:x.junior,joker:x.joker,in:['ask','vote'].includes(g.phase)?!!g.ans[x.id]:undefined})),
       endsIn:g.paused?g.left:g.deadline?g.deadline-Date.now():0,dur:g.dur,paused:!!g.paused,total:g.plan.length,ri:g.ri};
-    if(g.phase==='lobby'){v.rounds=s.rounds.filter(x=>x!=='topic'||s.topic.trim()).map(x=>x==='topic'?cap(s.topic.trim()):ROUNDS[x].t);v.net=this.online;v.netErr=this.netErr||'';return v}
+    if(g.phase==='lobby'){v.rounds=s.rounds.filter(x=>x!=='topic'||s.topic.trim()).map(x=>x==='topic'?cap(s.topic.trim()):ROUNDS[x].t);v.net=this.net();v.netErr=v.net?'':this.netErr||'';return v}
     if(g.phase==='loading'){v.title=g.plan[g.ri]==='topic'?cap(s.topic):ROUNDS[g.plan[g.ri]].t;return v}
     if(g.phase==='final'){v.awards=g.awards;return v}
     if(!r)return v;
@@ -3104,13 +3317,14 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 
 /* messages */
 const tell=m=>{if(H)H.msg(H.me(),m);else if(conn&&conn.open)conn.send(m)};
-const answer=v=>{tell({t:'ans',k:V.k,v})};
+const answer=v=>{const k=V.k,go=n=>{if(!V||V.k!==k||V.mine!==undefined)return;tell({t:'ans',k,v});if(n&&!H&&!(V.q&&V.q.type==='bluff'&&V.phase==='ask'))setTimeout(()=>go(n-1),2500)};go(3)};
 function onHostMsg(m){
   if(!m)return;
   if(m.t==='v')return show(m.v);
   if(m.t==='st')return remoteStroke(m);
   if(m.t==='strokes'){strokes=m.l;return repaint()}
-  if(m.t==='gallery'){gallery=m.l;return paintGallery()}
+  if(m.t==='gallery'){gallery=[];return}
+  if(m.t==='gal'){gallery[m.i]=m.d;return paintGallery()}
   if(m.t==='react')return floatUp(m);
   if(m.t==='toast')return toast(m.m);
   if(m.t==='nudge'){local.sent=false;const b=$('#bluffsend');if(b)b.disabled=false;return toast(m.m)}
@@ -3126,30 +3340,35 @@ function join(code,name,junior,here){
   try{sessionStorage.setItem('fullmarks-join',JSON.stringify(joinInfo))}catch(e){}
   waiting('Joining '+code);dial();
 }
-let dialing=0;
+let dialing=0,relay=null,direct=true;
+function hangup(){if(cpeer)try{cpeer.destroy()}catch(e){}if(relay)relay.close();cpeer=relay=conn=null}
 function dial(){
-  if(quit||!joinInfo)return;const me=++dialing;linkOK=false;
-  if(cpeer)try{cpeer.destroy()}catch(e){}conn=null;
+  if(quit||!joinInfo)return;const me=++dialing,code=joinInfo.code,ok=()=>me===dialing&&!quit;linkOK=false;hangup();
+  let missing=false;const timers=[];
+  const again=(why,ms)=>{if(!ok())return;dialing++;timers.forEach(clearTimeout);setTimeout(dial,ms);if(why)waiting(why)};
+  const hello=()=>{lastPong=Date.now();conn.send({t:'hello',pid:PID,...joinInfo});off(false)};
+  const win=(c,isDirect)=>{if(!ok()||linkOK)return false;linkOK=true;direct=isDirect;conn=c;timers.forEach(clearTimeout);
+    if(isDirect){if(relay)relay.close();relay=null}else if(cpeer){const p=cpeer;cpeer=null;try{p.destroy()}catch(e){}}
+    hello();return true};
+  const data=c=>m=>{if(conn!==c||!ok())return;lastPong=Date.now();onHostMsg(m)};
+  const lost=c=>()=>{if(conn===c&&ok()){off(true);again('',1500)}};
+  /* the direct link gets a short head start, then the relay is tried alongside it */
+  const startRelay=()=>{if(!ok()||linkOK||relay)return;let r;
+    r=relay=new RelayClient(code,{open:()=>{if(conn===r)hello();else if(!win(r,false))r.close()},data:m=>data(r)(m),close:()=>lost(r)()})};
+  timers.push(setTimeout(startRelay,direct?2500:0));
+  timers.push(setTimeout(()=>{if(!ok()||linkOK)return;
+    if(missing&&!V){quit=true;leave('No quiz found with the code '+code+'. Check the code, and that the host still has the quiz open.')}
+    else again(V?'':'Still trying to reach the host. Check that the host still has the quiz open.',300)},16000));
   const p=cpeer=new Peer(peerOpts());
-  const again=(why,ms=2500)=>{if(me!==dialing||quit)return;dialing++;setTimeout(dial,ms);if(why)waiting(why)};
-  const slow=setTimeout(()=>{if(me===dialing&&!linkOK)again(V?'Reconnecting':'Still trying. If this keeps failing, one of the two networks may be blocking direct connections. Try mobile data instead of wifi, or the other way round.',500)},14000);
-  p.on('open',()=>{
-    if(me!==dialing)return;
-    const c=conn=p.connect(PREFIX+joinInfo.code,{reliable:true});
-    c.on('open',()=>{clearTimeout(slow);linkOK=true;lastPong=Date.now();c.send({t:'hello',pid:PID,...joinInfo});off(false)});
-    c.on('data',m=>{lastPong=Date.now();onHostMsg(m)});
-    c.on('close',()=>{if(me===dialing&&!quit){off(true);again('',1500)}});
-  });
-  p.on('error',e=>{
-    if(me!==dialing)return;clearTimeout(slow);
-    if(e.type==='peer-unavailable'){if(V)again('',3000);else{quit=true;leave('No quiz found with the code '+joinInfo.code+'. Check the code with your host.')}}
-    else again(V?'':'Cannot reach the joining service. Trying again.',3000);
-  });
+  p.on('open',()=>{if(!ok()||linkOK)return;
+    const c=p.connect(PREFIX+code,{reliable:true});
+    c.on('open',()=>{if(!win(c,true))try{c.close()}catch(e){}});c.on('data',m=>data(c)(m));c.on('close',()=>lost(c)())});
+  p.on('error',e=>{if(!ok()||linkOK)return;if(e.type==='peer-unavailable')missing=true;startRelay()});
 }
-function checkLink(){if(conn&&conn.open)conn.send({t:'ping'});if(!linkOK||Date.now()-lastPong>13000){if(linkOK){off(true);dial()}}}
+function checkLink(){if(conn&&conn.open)conn.send({t:'ping',s:V?V.s:0});if(linkOK&&Date.now()-lastPong>13000){off(true);dial()}}
 setInterval(()=>{if(!H&&joinInfo&&!quit&&linkOK)checkLink()},4000);
 function off(on){document.body.classList.toggle('offline',on)}
-function leave(msg){dialing++;if(cpeer)try{cpeer.destroy()}catch(e){}cpeer=conn=null;const j=joinInfo;joinInfo=null;V=null;shown=-1;off(false);player.pause();try{sessionStorage.removeItem('fullmarks-join')}catch(e){}home(msg,j&&j.code)}
+function leave(msg){dialing++;linkOK=false;hangup();const j=joinInfo;joinInfo=null;V=null;shown=-1;off(false);player.pause();try{sessionStorage.removeItem('fullmarks-join')}catch(e){}home(msg,j&&j.code)}
 function waiting(t){if(V){off(true);return}setPage('wait','<section class="center"><div class="spin"></div><h1 class="h2">'+esc(t)+'</h1><button class="btn ghost" data-a="cancel">Cancel</button></section>');bar.innerHTML='';ctl.innerHTML=''}
 
 /* small parts */
@@ -3172,7 +3391,7 @@ function home(msg,code){
   const hostBox='<div class="panel"><h2>Host a quiz</h2>'+(saved?'<button class="btn" data-a="resume">Resume quiz '+esc(saved.code)+'</button><p class="hint">Players reconnect by themselves.</p>':'')
    +'<button class="choice" data-a="host" data-m="shared"><b>Shared screen</b><span>This device shows the questions. Everyone answers on their own phone.</span></button><button class="choice" data-a="host" data-m="phones"><b>Phones only</b><span>You host and play on this device. Everyone sees everything on their own.</span></button></div>';
   setPage('home','<header class="hero"><h1>Full Marks</h1><p>A quiz that writes its own questions, for one room or many.</p></header>'+(msg?'<p class="msg" role="alert">'+esc(msg)+'</p>':'')+'<div class="two">'+(code?joinBox+hostBox:hostBox+joinBox)+'</div>'
-   +'<p class="small">Questions come from Wikipedia (CC BY-SA 4.0), The Trivia API (CC BY-NC 4.0) and Open Trivia Database (CC BY-SA 4.0). Music previews come from Deezer and iTunes. Maps from Natural Earth.</p>');
+   +'<p class="small">Questions come from Wikipedia (CC BY-SA 4.0), The Trivia API (CC BY-NC 4.0), Open Trivia Database (CC BY-SA 4.0), news headlines from the sites linked on each answer. Music previews come from Deezer and iTunes. Maps from Natural Earth.</p>');
 }
 function hostName(){setPage('home','<form class="panel narrow" id="hostform"><h1 class="h2">Your name</h1><label>Name shown to players<input id="hname" maxlength="16" value="'+esc(store.get('name',''))+'" required></label><button class="btn">Open the room</button><button type="button" class="btn ghost" data-a="home">Back</button></form>');$('#hname').focus()}
 function startHost(mode,name){
@@ -3278,7 +3497,7 @@ const PAGES={
  vote(){const q=V.q;setPage('ask',head(q)+'<p class="between">One of these is real.</p><div class="opts list">'+q.vote.map((o,i)=>'<button class="opt o'+(i%4)+'" data-a="opt" data-i="'+i+'"'+(V.screen||o.own?' disabled':'')+'><b>'+KEYS[i]+'</b><span>'+esc(o.t)+(o.own?'<em> (your bluff)</em>':'')+'</span></button>').join('')+'</div>'+watch()+strip());UPDATE.ask()},
  reveal(){
   const q=V.q,R=V.res||{},ids=Object.keys(R),me=R[V.me];let b='';
-  const verdict=V.me?'<p class="verdict '+(me&&(me.ok||me.pts>0)?'good':'bad')+'">'+(!me?'No answer this time':me.drew?(me.pts?'Your drawing earned '+me.pts:'Nobody got it'):q.type==='mc'?(me.ok?'Correct':'Not this time'):me.exact?'Spot on':me.fool?'You fooled '+me.fool+(me.fool>1?' players':' player')+(me.ok?' and found the truth':''):me.best&&V.players.length>1?'Closest answer':me.ok?'Correct':me.pts>0?'Points on the board':'Not this time')+(me&&me.pts&&!me.drew?'<b>+'+me.pts.toLocaleString('en-GB')+'</b>':'')+(me&&me.x2?'<i>Joker doubled it</i>':'')+'</p>':'';
+  const verdict=V.me?'<p class="verdict '+(me&&(me.ok||me.pts>0)?'good':'bad')+'">'+(!me?'No answer this time':me.drew?(me.pts?'Your drawing earned '+me.pts:'Nobody got it'):q.type==='mc'?(me.ok?'Correct':'Not this time'):me.exact?'Spot on':me.fool?'You fooled '+me.fool+(me.fool>1?' players':' player')+(me.ok?' and found the truth':''):me.best&&V.players.length>1?'Closest answer':me.ok?'Correct':me.pts>0?'Points on the board':'Not this time')+(me&&me.pts&&!me.drew?'<b>+'+me.pts.toLocaleString('en-GB')+'</b>':'')+(me&&me.x2&&me.pts?'<i>Joker doubled it</i>':'')+'</p>':'';
   if(q.type==='mc')b=head(q,media(q,true))+'<div class="opts'+(q.opts.some(o=>o.length>34)?' long':'')+'">'+q.opts.map((o,i)=>'<div class="opt o'+i+(i===q.c?' right':' wrong')+(me&&me.v===i?' picked':'')+'"><b>'+(i===q.c?'✓':KEYS[i])+'</b><span>'+esc(o)+'</span>'+mats(ids.filter(id=>R[id].v===i))+'</div>').join('')+'</div>';
   if(q.type==='num')b=head(q)+'<p class="answer">'+nice(q.a,q)+'</p>'+(q.line?mapBox():'')+'<ol class="res">'+ids.sort((a,b)=>R[a].e-R[b].e).map(id=>'<li>'+mat(byId(id)||{name:'?',col:'#ccc'},'s')+'<span>'+esc(nm(id))+'</span><b>'+nice(R[id].v,q)+'</b><i>'+(R[id].exact?'exact':'')+'</i></li>').join('')+'</ol>';
   if(q.type==='pin')b='<h1 class="q">'+esc(q.place)+'</h1>'+mapBox()+'<ol class="res">'+ids.sort((a,b)=>R[a].e-R[b].e).map(id=>'<li>'+mat(byId(id)||{name:'?',col:'#ccc'},'s')+'<span>'+esc(nm(id))+'</span><b>'+Math.round(R[id].e).toLocaleString('en-GB')+' miles away</b><i></i></li>').join('')+'</ol>';
@@ -3331,13 +3550,13 @@ function setNum(v){const q=V.q;v=clamp(Math.round(v/q.step)*q.step,q.min,q.max);
 function drawSettings(){
   const s=H.G.settings,seg=(k,o)=>'<div class="seg">'+o.map(([v,t])=>'<label><input type="radio" name="s-'+k+'" data-s="'+k+'" value="'+v+'" '+(String(s[k])===String(v)?'checked':'')+'><span>'+t+'</span></label>').join('')+'</div>';
   const mins=Math.max(1,Math.round(s.rounds.filter(r=>r!=='topic'||s.topic.trim()).reduce((a,r)=>a+(r==='draw'?6:s.per*(r==='bluff'?1.9:.62*(1+s.pace)/2)+.6),0)));
-  $('#settings').innerHTML='<h2>Rounds</h2><div class="presets"><button class="btn slim ghost" data-a="preset" data-p="quick">Quick</button><button class="btn slim ghost" data-a="preset" data-p="classic">Classic</button><button class="btn slim ghost" data-a="preset" data-p="party">Party</button><button class="btn slim ghost" data-a="preset" data-p="all">Everything</button></div><div class="rounds">'
+  $('#settings').innerHTML='<h2>Rounds</h2><div class="presets"><button class="btn slim ghost" data-a="preset" data-p="quick">Quick</button><button class="btn slim ghost" data-a="preset" data-p="classic">Classic</button><button class="btn slim ghost" data-a="preset" data-p="party">Party</button><button class="btn slim ghost" data-a="preset" data-p="showbiz">Showbiz</button><button class="btn slim ghost" data-a="preset" data-p="all">Everything</button></div><div class="rounds">'
    +Object.entries(ROUNDS).map(([k,r])=>{const i=s.rounds.indexOf(k);return'<button class="rd'+(i>=0?' on':'')+'" data-a="round" data-r="'+k+'" aria-pressed="'+(i>=0)+'"><i aria-hidden="true">'+r.i+'</i><span>'+r.t+'</span>'+(i>=0?'<b>'+(i+1)+'</b>':'')+'</button>'}).join('')+'</div><p class="hint">Rounds play in the order you tap them. About '+mins+' minutes.</p>'
    +'<label class="field" id="topicbox" '+(s.rounds.includes('topic')?'':'hidden')+'>Your topic<input id="topic" maxlength="50" placeholder="Try: volcanoes, Robert Burns, Formula One" value="'+esc(s.topic)+'"></label>'
    +'<div class="grid2"><fieldset><legend>Level</legend>'+seg('audience',[['pub','Pub quiz'],['family','Family']])+'</fieldset><fieldset><legend>Questions per round</legend>'+seg('per',[[3,3],[5,5],[8,8]])+'</fieldset><fieldset><legend>Time to answer</legend>'+seg('pace',[[1,'Normal'],[1.6,'Relaxed']])+'</fieldset><fieldset><legend>Moving on</legend>'+seg('auto',[['true','Automatic'],['false','Host taps next']])+'</fieldset><fieldset><legend>Quick answers</legend>'+seg('speed',[['true','Score more'],['false','Score the same']])+'</fieldset></div>'
    +'<fieldset '+(s.rounds.includes('music')?'':'hidden')+'><legend>Music from</legend><div class="chips">'+Object.keys(MUSIC).map(e=>'<label><input type="checkbox" data-era="'+esc(e)+'" '+(s.eras.includes(e)?'checked':'')+'><span>'+esc(e)+'</span></label>').join('')+'</div></fieldset>';
 }
-const PRE={quick:['trivia','picture','music','emoji'],classic:['trivia','picture','music','closest','bluff','reveal'],party:['draw','music','bluff','emoji','reveal'],all:Object.keys(ROUNDS).filter(r=>r!=='topic')};
+const PRE={quick:['trivia','picture','music','emoji'],classic:['trivia','picture','music','closest','bluff','reveal'],party:['draw','music','bluff','emoji','reveal'],showbiz:['celeb','movie','music','picture','news'],all:Object.keys(ROUNDS).filter(r=>r!=='topic')};
 function saveSet(redraw){const s=H.G.settings;store.set('settings',{...s});H.push();if(redraw)drawSettings()}
 
 /* ---------- map ---------- */
@@ -3393,12 +3612,12 @@ function initDraw(mine){
   pen={c:'#0B211B',w:8};const cv=$('#cv');let on=false,buf=[];
   const pt=e=>{const r=cv.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*800),Math.round((e.clientY-r.top)/r.height*600)]};
   const flush=()=>{if(buf.length){tell({t:'st',op:'pts',p:buf});buf=[]}};
-  const iv=setInterval(()=>{if(!cv.isConnected)return clearInterval(iv);flush()},60);
+  const iv=setInterval(()=>{if(!cv.isConnected)return clearInterval(iv);flush()},90);
   cv.onpointerdown=e=>{if(V.paused)return;e.preventDefault();cv.setPointerCapture(e.pointerId);on=true;stroke({op:'new',c:pen.c,w:pen.c==='#FFFFFF'?pen.w*4:pen.w,p:pt(e)})};
   cv.onpointermove=e=>{if(!on)return;for(const x of(e.getCoalescedEvents?e.getCoalescedEvents():[e]).slice(-6)){const p=pt(x);buf.push(...p);apply(strokes,{op:'pts',p})}repaint()};
   cv.onpointerup=cv.onpointercancel=()=>{on=false;flush()};
 }
-function paintGallery(){const g=$('#gal');if(!g||!gallery.length)return;g.innerHTML='<h2>The gallery</h2><div class="gal">'+gallery.map(d=>'<figure><canvas width="400" height="300"></canvas><figcaption>'+esc(d.w)+' by '+esc(d.by)+'</figcaption></figure>').join('')+'</div>';$$('canvas',g).forEach((c,i)=>paint(c,gallery[i].s))}
+function paintGallery(){const g=$('#gal');const got=gallery.filter(Boolean);if(!g||!got.length)return;g.innerHTML='<h2>The gallery</h2><div class="gal">'+got.map(d=>'<figure><canvas width="400" height="300"></canvas><figcaption>'+esc(d.w)+' by '+esc(d.by)+'</figcaption></figure>').join('')+'</div>';$$('canvas',g).forEach((c,i)=>paint(c,got[i].s))}
 
 /* ---------- taps ---------- */
 const ACT={
